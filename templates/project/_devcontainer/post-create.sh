@@ -46,19 +46,35 @@ if ! have bbin; then
   chmod +x "$BIN/bbin"
 fi
 
-step "clojure-mcp (live REPL for agents)"
+# Third-party agent tooling, pinned so an upstream release cannot change the
+# setup without notice. Both are by Bruce Hauman, EPL-2.0. Bump deliberately.
+CLOJURE_MCP_TAG="v0.6.0"
+CLOJURE_MCP_SHA="2b0213f"
+CLOJURE_MCP_LIGHT_TAG="v0.2.2"
+
+step "clojure-mcp $CLOJURE_MCP_TAG (live REPL for agents)"
 if ! clojure -Ttools list 2>/dev/null | grep -q '^mcp'; then
-  clojure -Ttools install-latest :lib io.github.bhauman/clojure-mcp :as mcp
+  clojure -Ttools install io.github.bhauman/clojure-mcp \
+    "{:git/tag \"$CLOJURE_MCP_TAG\" :git/sha \"$CLOJURE_MCP_SHA\"}" :as mcp
 fi
 
-step "clojure-mcp-light paren-repair hook"
+step "clojure-mcp-light $CLOJURE_MCP_LIGHT_TAG (paren repair)"
 if ! have clj-paren-repair-claude-hook; then
-  bbin install https://github.com/bhauman/clojure-mcp-light.git --tag v0.2.2
+  bbin install https://github.com/bhauman/clojure-mcp-light.git --tag "$CLOJURE_MCP_LIGHT_TAG"
+fi
+if ! have clj-paren-repair; then
+  bbin install https://github.com/bhauman/clojure-mcp-light.git --tag "$CLOJURE_MCP_LIGHT_TAG" \
+    --as clj-paren-repair --main-opts '["-m" "clojure-mcp-light.paren-repair"]'
 fi
 
 step "Claude Code CLI"
 if ! have claude; then
   npm install -g @anthropic-ai/claude-code
+fi
+
+step "Gemini CLI"
+if ! have gemini; then
+  npm install -g @google/gemini-cli
 fi
 
 step "Warm the dependency cache"

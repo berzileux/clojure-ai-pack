@@ -1,0 +1,38 @@
+{
+  "context": {
+    "fileName": ["AGENTS.md"]
+  },
+  "mcpServers": {
+    "clojure-mcp": {
+      "command": "clojure",
+      "args": [
+        "-Tmcp",
+        "start",
+        ":config-profile",
+        ":repl",
+        ":start-nrepl-cmd",
+        "[\"clojure\" \"-M:nrepl\"]"
+      ]
+    }
+  },
+  "hooks": {
+    "AfterTool": [
+      {
+        "matcher": "write_file|replace",
+        "sequential": true,
+        "hooks": [
+          {
+            "type": "command",
+            "name": "clojure-paren-repair",
+            "command": "bb .gemini/hooks/paren-repair.bb"
+          },
+          {
+            "type": "command",
+            "name": "clojure-kondo-lint",
+            "command": "bb .claude/hooks/kondo-lint.bb"
+          }
+        ]
+      }
+    ]
+  }
+}

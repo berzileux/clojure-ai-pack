@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- Clojure AI sidebar: pick Claude or Gemini, see toolchain status, and run Open agent, Start REPL, `bb verify`, Initialize project, New spec and Check toolchain.
+- Gemini support: launches Gemini CLI in the project with a Google AI Studio key from VS Code secret storage. `.gemini/settings.json` gives Gemini `AGENTS.md`, clojure-mcp and the paren-repair and clj-kondo hooks.
+- Claude Code is now part of the extension pack.
+- clojure-mcp is pinned to v0.6.0 and starts the project's `:nrepl` alias when no REPL is running, instead of a fallback REPL in the home folder.
+- `clj-paren-repair` installed for repairs outside hooks.
+- Credits section for Bruce Hauman's clojure-mcp and clojure-mcp-light and the other tools used.
+
 ## 0.2.0
 
 - `bb verify`: one gate for agents. Runs clj-kondo, the cljfmt check and all tests in a fresh JVM, stopping at the first failure.

@@ -29,7 +29,9 @@ check "bb (babashka)"                  required bb --version
 check "clj-kondo"                      required clj-kondo --version
 check "clojure-mcp (clojure -Tmcp)"    optional bash -c "clojure -Ttools list | grep -E '^mcp'"
 check "clj-paren-repair-claude-hook"   optional bash -c "command -v clj-paren-repair-claude-hook"
+check "clj-paren-repair"               optional bash -c "command -v clj-paren-repair"
 check "claude (Claude Code CLI)"       optional claude --version
+check "gemini (Gemini CLI)"            optional gemini --version
 
 if [ "$missing" -ne 0 ]; then
   echo "Some required tools are missing. Run .devcontainer/post-create.sh or install them manually."

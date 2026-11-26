@@ -1,6 +1,8 @@
 # Clojure AI Pack
 
-An agent-ready Clojure setup for VS Code and VS Code forks (Kiro, Cursor, VSCodium). One install gives you the editor tooling; one command turns any folder into a project where an AI agent works REPL-first, follows specs, and has its edits checked automatically.
+An agent-ready Clojure setup for VS Code and VS Code forks (Kiro, Cursor, VSCodium). One install gives you the editor tooling and a **Clojure AI** sidebar where you pick the agent, **Claude** or **Gemini** (Google AI Studio). One command turns any folder into a project where either agent works REPL-first, follows specs, and has its edits checked automatically.
+
+Built on [clojure-mcp](https://github.com/bhauman/clojure-mcp) and [clojure-mcp-light](https://github.com/bhauman/clojure-mcp-light) by Bruce Hauman; see [Credits](#credits).
 
 ## What you get
 
@@ -9,10 +11,26 @@ An agent-ready Clojure setup for VS Code and VS Code forks (Kiro, Cursor, VSCodi
 | Extension | Why |
 |---|---|
 | Calva (`betterthantomorrow.calva`) | Clojure language support, REPL, paredit, clojure-lsp and clj-kondo |
+| Claude Code (`anthropic.claude-code`) | The Claude agent panel. Also on Open VSX for Kiro and other forks. |
 | Error Lens (`usernamehw.errorlens`) | Lint errors shown inline |
 | EditorConfig (`EditorConfig.EditorConfig`) | Consistent whitespace |
 
-The AI agent extension is not bundled, so the pack still installs from Open VSX in forks that may not carry it. Run **Clojure AI: Install Claude Code Extension**, or set `clojureAiPack.agentExtensionId` to another agent.
+## The Clojure AI sidebar
+
+Click the **Clojure AI** icon in the Activity Bar.
+
+- **Agent**: choose Claude or Gemini. The choice is saved in the `clojureAiPack.agent` setting.
+- **Status**: shows what is ready: the agent, its key or sign-in, Calva, the Clojure CLI, Babashka, whether the project is initialized, and whether a REPL is running.
+- **Actions**: Open agent, Start REPL, Run `bb verify`, Initialize project, New feature spec, Check toolchain.
+
+| Agent | What Open agent does | Sign-in |
+|---|---|---|
+| Claude | Opens the Claude Code panel | Your Claude subscription (Pro, Max, Team, Enterprise) or a Claude Console account, the first time the panel opens |
+| Gemini | Starts Gemini CLI in a terminal in the project folder | A Google AI Studio key set with **Set Gemini API key**, or Google sign-in inside the CLI |
+
+Both agents get the same setup: `AGENTS.md` as instructions, clojure-mcp as a live REPL, and hooks that repair delimiters and run clj-kondo after every edit (`.claude/settings.json` for Claude, `.gemini/settings.json` for Gemini).
+
+**About the Gemini key.** It is stored in VS Code's secret storage (your OS keychain), never in `settings.json` or the project. It is passed only to the Gemini terminal's environment, and that terminal is not persisted across reloads. Remove it any time with **Remove Gemini API key**. Get a key at https://aistudio.google.com/app/apikey. To pick a specific model, set `clojureAiPack.geminiModel` (for example `gemini-2.5-pro`); leave it empty for the CLI default.
 
 **Default settings**: format on save and a 100-column ruler for Clojure files; Calva's start-up message off.
 
@@ -20,6 +38,10 @@ The AI agent extension is not bundled, so the pack still installs from Open VSX 
 
 | Command | What it does |
 |---|---|
+| Open Agent | Starts the selected agent (Claude or Gemini) |
+| Select Agent (Claude or Gemini) | Switches the agent |
+| Run bb verify | Runs the verification gate in a terminal |
+| Set / Remove Gemini API Key | Manages the key in secure storage |
 | Initialize Agent-Ready Project | Writes the project template into the open folder. Never overwrites existing files; lists what it kept. |
 | New Feature Spec | Creates `specs/<feature>/requirements.md`, `design.md`, `tasks.md` |
 | Start REPL (Calva Jack-In) | Starts and connects the REPL |
@@ -41,9 +63,11 @@ test/<name>/core_test.clj  example tests, property tests, instrumentation fixtur
 dev/user.clj               REPL helpers: exists?, check-symbols, signature, instrument!
 specs/README.md
 .mcp.json                  clojure-mcp: gives the agent a live REPL
-.claude/settings.json      hooks: paren repair before and after edits, clj-kondo after edits
+.claude/settings.json      Claude hooks: paren repair before and after edits, clj-kondo after edits
 .claude/hooks/kondo-lint.bb
-.devcontainer/             JDK 21, Node, Clojure CLI, Babashka, clj-kondo, clojure-mcp, hook, Claude CLI
+.gemini/settings.json      Gemini: AGENTS.md as context, clojure-mcp, paren repair and clj-kondo hooks
+.gemini/hooks/paren-repair.bb
+.devcontainer/             JDK 21, Node, Clojure CLI, Babashka, clj-kondo, clojure-mcp, paren repair, Claude CLI, Gemini CLI
 .vscode/                   Calva connect sequence, recommended extensions
 .clj-kondo/config.edn
 .editorconfig  .gitignore
@@ -52,7 +76,7 @@ specs/README.md
 ### How the agent loop works
 
 1. **Steering.** `AGENTS.md` tells the agent to evaluate in the REPL before editing, check that functions exist, work from `specs/`, and finish only when `bb verify` passes.
-2. **Live REPL.** `.mcp.json` starts [clojure-mcp](https://github.com/bhauman/clojure-mcp) with its `:repl` profile. It attaches to the REPL in `.nrepl-port` (written by Calva jack-in or `bb repl`), or starts one if none is running.
+2. **Live REPL.** `.mcp.json` (Claude) and `.gemini/settings.json` (Gemini) start [clojure-mcp](https://github.com/bhauman/clojure-mcp) with its `:repl` profile. It attaches to the REPL in `.nrepl-port` (written by Calva jack-in or `bb repl`). If none is running it starts one with the project's `:nrepl` alias, so the `dev/user.clj` helpers are loaded.
 3. **Hooks.** Before and after every `Write`/`Edit`, [clojure-mcp-light](https://github.com/bhauman/clojure-mcp-light)'s `clj-paren-repair-claude-hook` fixes delimiters. After every edit, `kondo-lint.bb` lints the file; lint errors exit with code 2, which sends them back to the agent to fix.
 
 ### Verification layers
@@ -81,7 +105,7 @@ Each layer catches mistakes the cheaper ones miss.
 2. In VS Code: Extensions view, `...` menu, **Install from VSIX...**. Or on the command line:
 
    ```
-   code --install-extension clojure-ai-pack-0.2.0.vsix
+   code --install-extension clojure-ai-pack-0.3.0.vsix
    ```
 
 The listed extensions install automatically from your editor's marketplace.
@@ -97,8 +121,11 @@ The listed extensions install automatically from your editor's marketplace.
 Install JDK 17+, the [Clojure CLI](https://clojure.org/guides/install_clojure), [Babashka](https://github.com/babashka/babashka#installation), [clj-kondo](https://github.com/clj-kondo/clj-kondo/blob/master/doc/install.md) and [bbin](https://github.com/babashka/bbin), then:
 
 ```
-clojure -Ttools install-latest :lib io.github.bhauman/clojure-mcp :as mcp
+clojure -Ttools install io.github.bhauman/clojure-mcp '{:git/tag "v0.6.0" :git/sha "2b0213f"}' :as mcp
 bbin install https://github.com/bhauman/clojure-mcp-light.git --tag v0.2.2
+bbin install https://github.com/bhauman/clojure-mcp-light.git --tag v0.2.2 \
+  --as clj-paren-repair --main-opts '["-m" "clojure-mcp-light.paren-repair"]'
+npm install -g @google/gemini-cli     # only if you use Gemini
 ```
 
 `.devcontainer/post-create.sh` also works on a Linux host.
@@ -107,7 +134,9 @@ bbin install https://github.com/bhauman/clojure-mcp-light.git --tag v0.2.2
 
 ```
 bb repl            # or Clojure AI: Start REPL
-claude             # agent picks up AGENTS.md, .mcp.json and the hooks
+# Open the agent from the Clojure AI sidebar, or in a terminal:
+claude             # or: gemini
+                   # either one picks up AGENTS.md, the REPL tool and the hooks
 bb verify          # the gate: lint, format, tests in a fresh JVM
 ```
 
@@ -137,6 +166,19 @@ The `release` workflow runs the tests, builds the `.vsix` and attaches it to the
 - **Open VSX** (Kiro, VSCodium, Cursor): create a namespace `berzileux` at open-vsx.org, then `npx ovsx publish dist/*.vsix -p <token>`.
 - **VS Code Marketplace**: create the publisher `berzileux`, then `npx vsce publish`.
 
+## Credits
+
+This pack assembles other people's work. The two pieces that do the hardest part are by **Bruce Hauman**:
+
+| Project | What it provides here | License |
+|---|---|---|
+| [clojure-mcp](https://github.com/bhauman/clojure-mcp) | The live REPL for agents (`clojure_eval`, `list_nrepl_ports`, `paren_repair`) | EPL-2.0 |
+| [clojure-mcp-light](https://github.com/bhauman/clojure-mcp-light) | `clj-paren-repair-claude-hook` and `clj-paren-repair`, which fix delimiters in agent edits | EPL-2.0 |
+
+Also used: [Calva](https://github.com/BetterThanTomorrow/calva), [clj-kondo](https://github.com/clj-kondo/clj-kondo), [cljfmt](https://github.com/weavejester/cljfmt), [Malli](https://github.com/metosin/malli), [test.check](https://github.com/clojure/test.check), [Babashka](https://github.com/babashka/babashka), [bbin](https://github.com/babashka/bbin), [Claude Code](https://code.claude.com) and [Gemini CLI](https://github.com/google-gemini/gemini-cli).
+
+None of their code is included in this repository or the `.vsix`. The dev container installs each tool from its own source, with clojure-mcp pinned to `v0.6.0` and clojure-mcp-light to `v0.2.2`, so an upstream release cannot change your setup without notice. To upgrade, change the versions at the top of `.devcontainer/post-create.sh`.
+
 ## License
 
-MIT
+MIT for this pack. Each tool above keeps its own license.

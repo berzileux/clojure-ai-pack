@@ -7,8 +7,8 @@
         "start",
         ":config-profile",
         ":repl",
-        ":fallback-nrepl",
-        "true"
+        ":start-nrepl-cmd",
+        "[\"clojure\" \"-M:nrepl\"]"
       ]
     }
   }

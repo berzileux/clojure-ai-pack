@@ -50,6 +50,8 @@ test('project template renders paths, dotfiles and namespaces', () => {
     'src/my_app/core.clj',
     'test/my_app/core_test.clj',
     'dev/user.clj',
+    '.gemini/settings.json',
+    '.gemini/hooks/paren-repair.bb',
   ]) {
     assert.ok(fs.existsSync(path.join(dest, f)), `missing ${f}`);
   }
@@ -78,8 +80,19 @@ test('JSON templates parse after rendering', () => {
     '.devcontainer/devcontainer.json',
     '.vscode/settings.json',
     '.vscode/extensions.json',
+    '.gemini/settings.json',
   ]) {
     assert.doesNotThrow(() => JSON.parse(fs.readFileSync(path.join(dest, f), 'utf8')), f);
+  }
+});
+
+test('clojure-mcp starts the project REPL alias in both agent configs', () => {
+  const dest = tmpDir();
+  copyTree(path.join(TEMPLATES, 'project'), dest, vars);
+  for (const f of ['.mcp.json', '.gemini/settings.json']) {
+    const args = JSON.parse(fs.readFileSync(path.join(dest, f), 'utf8')).mcpServers['clojure-mcp'].args;
+    assert.deepStrictEqual(args.slice(0, 4), ['-Tmcp', 'start', ':config-profile', ':repl']);
+    assert.strictEqual(args[args.indexOf(':start-nrepl-cmd') + 1], '["clojure" "-M:nrepl"]');
   }
 });
 

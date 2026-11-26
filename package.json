@@ -1,8 +1,8 @@
 {
   "name": "clojure-ai-pack",
   "displayName": "Clojure AI Pack",
-  "description": "Agent-ready Clojure environment: Calva, REPL-first agent steering, a layered verification gate (paren repair, clj-kondo, cljfmt, Malli, property tests, fresh-JVM tests) and a live REPL for AI agents through clojure-mcp.",
-  "version": "0.2.0",
+  "description": "Agent-ready Clojure environment: a sidebar to launch Claude Code or Gemini CLI, REPL-first agent steering, a layered verification gate (paren repair, clj-kondo, cljfmt, Malli, property tests, fresh-JVM tests) and a live REPL for agents through clojure-mcp.",
+  "version": "0.3.0",
   "publisher": "berzileux",
   "license": "MIT",
   "repository": {
@@ -10,7 +10,7 @@
     "url": "https://github.com/berzileux/clojure-ai-pack"
   },
   "engines": {
-    "vscode": "^1.90.0"
+    "vscode": "^1.94.0"
   },
   "categories": [
     "Extension Packs",
@@ -23,12 +23,15 @@
     "repl",
     "ai",
     "agent",
-    "mcp"
+    "mcp",
+    "claude",
+    "gemini"
   ],
   "main": "./src/extension.js",
   "activationEvents": [],
   "extensionPack": [
     "betterthantomorrow.calva",
+    "anthropic.claude-code",
     "usernamehw.errorlens",
     "EditorConfig.EditorConfig"
   ],
@@ -63,6 +66,31 @@
         "command": "clojureAiPack.doctor",
         "title": "Check Toolchain",
         "category": "Clojure AI"
+      },
+      {
+        "command": "clojureAiPack.openAgent",
+        "title": "Open Agent",
+        "category": "Clojure AI"
+      },
+      {
+        "command": "clojureAiPack.selectAgent",
+        "title": "Select Agent (Claude or Gemini)",
+        "category": "Clojure AI"
+      },
+      {
+        "command": "clojureAiPack.verify",
+        "title": "Run bb verify",
+        "category": "Clojure AI"
+      },
+      {
+        "command": "clojureAiPack.setGeminiKey",
+        "title": "Set Gemini API Key",
+        "category": "Clojure AI"
+      },
+      {
+        "command": "clojureAiPack.clearGeminiKey",
+        "title": "Remove Gemini API Key",
+        "category": "Clojure AI"
       }
     ],
     "menus": {
@@ -81,6 +109,25 @@
           "type": "string",
           "default": "anthropic.claude-code",
           "description": "Extension installed by the 'Install Claude Code Extension' command. Change it to use another agent extension."
+        },
+        "clojureAiPack.agent": {
+          "type": "string",
+          "enum": [
+            "claude",
+            "gemini"
+          ],
+          "enumDescriptions": [
+            "Claude Code extension panel",
+            "Gemini CLI in a terminal, using a Google AI Studio key"
+          ],
+          "default": "claude",
+          "description": "Agent started by 'Open Agent' and the sidebar."
+        },
+        "clojureAiPack.geminiModel": {
+          "type": "string",
+          "default": "",
+          "pattern": "^[A-Za-z0-9._:-]{0,64}$",
+          "description": "Model passed to Gemini CLI with -m. Leave empty for the CLI default."
         }
       }
     },
@@ -92,6 +139,24 @@
         ]
       },
       "calva.showCalvaSaysOnStart": false
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "clojureAi",
+          "title": "Clojure AI",
+          "icon": "media/clojure-ai.svg"
+        }
+      ]
+    },
+    "views": {
+      "clojureAi": [
+        {
+          "type": "webview",
+          "id": "clojureAiPack.panel",
+          "name": "Agent"
+        }
+      ]
     }
   },
   "scripts": {

@@ -38,7 +38,7 @@ If a requirement is ambiguous, stop and ask. Do not invent behaviour.
 
 ## Parentheses
 
-Do not count or hand-balance delimiters. The paren-repair hook fixes them after each edit. If a file still fails to read, evaluate the smallest enclosing top-level form in the REPL to locate the problem.
+Do not count or hand-balance delimiters. A hook repairs them after each edit. If a file still fails to read, run `clj-paren-repair <file>` (or the `paren_repair` tool from clojure-mcp) instead of editing parentheses by hand. If that does not fix it, evaluate the smallest enclosing top-level form in the REPL to locate the problem.
 
 ## Safety
 
