@@ -46,6 +46,15 @@ Do not count or hand-balance delimiters. A hook repairs them after each edit. If
 - Never run destructive commands against shared environments.
 - Do not add a dependency without stating why in your summary.
 
+## Databases and GitHub (MCP servers)
+
+If a database or GitHub MCP server is configured:
+- Inspect before you query: list tables and read the schema first.
+- Read-only by default. Never run INSERT, UPDATE, DELETE, DDL or anything that changes data or schema unless the user asks for that exact change in this conversation.
+- Always use a LIMIT on exploratory queries.
+- Do not copy personal data from query results into code, tests, fixtures or commit messages.
+- On GitHub, do not create, close or merge anything unless the user asks.
+
 ## Commands
 
 | Command | What it does |

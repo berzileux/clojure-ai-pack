@@ -8,6 +8,7 @@ const { copyTree, toSlug } = require('./lib/scaffold');
 const { buildContext } = require('./lib/ns-context');
 const { AGENTS, pickClaudeCommand, geminiCommand, normalizeAgent } = require('./lib/agents');
 const { AgentPanel } = require('./panel');
+const { makeAddMcpServer, makeRemoveMcpServer, configuredServers } = require('./mcp-commands');
 
 const TEMPLATES = path.join(__dirname, '..', 'templates');
 const GEMINI_SECRET = 'clojureAiPack.geminiApiKey';
@@ -321,6 +322,16 @@ async function getStatus() {
     hint: exists('.nrepl-port') ? '' : 'Use Start REPL; the agent can also start one.',
   });
 
+  if (root) {
+    for (const server of configuredServers(root)) {
+      checks.push({
+        ok: server.hasSettings,
+        label: `MCP: ${server.label}`,
+        hint: server.hasSettings ? '' : 'Settings missing on this machine. Use Add MCP server.',
+      });
+    }
+  }
+
   return { agent, checks, geminiKeySet, claudeInstalled };
 }
 
@@ -343,6 +354,15 @@ function activate(context) {
     'clojureAiPack.selectAgent': selectAgent,
     'clojureAiPack.setGeminiKey': setGeminiKey,
     'clojureAiPack.clearGeminiKey': clearGeminiKey,
+    'clojureAiPack.addMcpServer': makeAddMcpServer({
+      workspaceRoot,
+      commandExists,
+      onChange: () => panel && panel.refresh(),
+    }),
+    'clojureAiPack.removeMcpServer': makeRemoveMcpServer({
+      workspaceRoot,
+      onChange: () => panel && panel.refresh(),
+    }),
   };
   for (const [id, fn] of Object.entries(commands)) {
     context.subscriptions.push(vscode.commands.registerCommand(id, fn));

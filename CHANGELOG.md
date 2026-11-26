@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Add MCP Server: PostgreSQL, MySQL and SQL Server through Google's MCP Toolbox for Databases (pinned 1.18.0), and GitHub through the official github-mcp-server, read-only by default. Writes the entry to both `.mcp.json` and `.gemini/settings.json`.
+- Settings and secrets go to `.clojure-ai/secrets/<server>.env` (mode 600, git-ignored first). A launcher, `.clojure-ai/mcp-env.js`, loads them, so committed configs hold no credentials.
+- Remove MCP Server, sidebar buttons for both, and status rows for configured servers.
+- Dev container installs github-mcp-server v2.3.0.
+
 ## 0.3.0
 
 - Clojure AI sidebar: pick Claude or Gemini, see toolchain status, and run Open agent, Start REPL, `bb verify`, Initialize project, New spec and Check toolchain.

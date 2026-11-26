@@ -32,6 +32,8 @@ check "clj-paren-repair-claude-hook"   optional bash -c "command -v clj-paren-re
 check "clj-paren-repair"               optional bash -c "command -v clj-paren-repair"
 check "claude (Claude Code CLI)"       optional claude --version
 check "gemini (Gemini CLI)"            optional gemini --version
+check "npx (MCP Toolbox databases)"    optional npx --version
+check "github-mcp-server"              optional bash -c "command -v github-mcp-server"
 
 if [ "$missing" -ne 0 ]; then
   echo "Some required tools are missing. Run .devcontainer/post-create.sh or install them manually."

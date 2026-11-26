@@ -2,7 +2,7 @@
   "name": "clojure-ai-pack",
   "displayName": "Clojure AI Pack",
   "description": "Agent-ready Clojure environment: a sidebar to launch Claude Code or Gemini CLI, REPL-first agent steering, a layered verification gate (paren repair, clj-kondo, cljfmt, Malli, property tests, fresh-JVM tests) and a live REPL for agents through clojure-mcp.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "berzileux",
   "license": "MIT",
   "repository": {
@@ -25,7 +25,11 @@
     "agent",
     "mcp",
     "claude",
-    "gemini"
+    "gemini",
+    "postgresql",
+    "mysql",
+    "mssql",
+    "github"
   ],
   "main": "./src/extension.js",
   "activationEvents": [],
@@ -90,6 +94,16 @@
       {
         "command": "clojureAiPack.clearGeminiKey",
         "title": "Remove Gemini API Key",
+        "category": "Clojure AI"
+      },
+      {
+        "command": "clojureAiPack.addMcpServer",
+        "title": "Add MCP Server (PostgreSQL, MySQL, SQL Server, GitHub)",
+        "category": "Clojure AI"
+      },
+      {
+        "command": "clojureAiPack.removeMcpServer",
+        "title": "Remove MCP Server",
         "category": "Clojure AI"
       }
     ],

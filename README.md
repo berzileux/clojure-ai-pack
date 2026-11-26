@@ -42,12 +42,40 @@ Both agents get the same setup: `AGENTS.md` as instructions, clojure-mcp as a li
 | Select Agent (Claude or Gemini) | Switches the agent |
 | Run bb verify | Runs the verification gate in a terminal |
 | Set / Remove Gemini API Key | Manages the key in secure storage |
+| Add MCP Server | Adds PostgreSQL, MySQL, SQL Server or GitHub for both agents |
+| Remove MCP Server | Removes one and deletes its local settings |
 | Initialize Agent-Ready Project | Writes the project template into the open folder. Never overwrites existing files; lists what it kept. |
 | New Feature Spec | Creates `specs/<feature>/requirements.md`, `design.md`, `tasks.md` |
 | Start REPL (Calva Jack-In) | Starts and connects the REPL |
 | Copy Namespace Context for Agent | Copies file path, `ns` form and selection, ready to paste into an agent. Also on the editor right-click menu. |
 | Install Claude Code Extension | Installs the configured agent extension |
 | Check Toolchain | Reports java, clojure, bb, clj-kondo, clojure-mcp, the paren-repair hook and the Claude CLI |
+
+## Add MCP Server: databases and GitHub
+
+**Clojure AI: Add MCP Server** (or **Add MCP server** in the sidebar) gives both agents a new tool in a few prompts.
+
+| Choice | Server | What the agent can do |
+|---|---|---|
+| PostgreSQL | [MCP Toolbox for Databases](https://github.com/googleapis/mcp-toolbox), prebuilt `postgres` | List tables, run SQL |
+| MySQL | MCP Toolbox, prebuilt `mysql` | List tables, run SQL |
+| Microsoft SQL Server | MCP Toolbox, prebuilt `mssql` | List tables, run SQL |
+| GitHub | [github-mcp-server](https://github.com/github/github-mcp-server) | Repos, issues, pull requests. Read-only by default |
+
+What the command does:
+
+1. Asks for the connection settings (host, port, database, user, password) or, for GitHub, a token, the toolsets and read-only or read-write.
+2. Saves them to `.clojure-ai/secrets/<server>.env`, readable only by you (mode 600) and added to `.gitignore` before it is written.
+3. Adds the server to `.mcp.json` (Claude) and `.gemini/settings.json` (Gemini). The entry runs `node .clojure-ai/mcp-env.js <server> -- <command>`, a small launcher that reads the env file and starts the real server. **The committed files hold no password, token, host or path.**
+4. Start a new agent session to load it. Claude Code asks you to approve a new project server the first time.
+
+**Teammates** who clone the project get the server entry but not your settings. The launcher tells them to run Add MCP Server on their own machine.
+
+**Databases: use a read-only user.** The database tools run whatever SQL the user is allowed to run, so the database decides what is safe, not the agent. Point it at a replica or a development copy, never a production primary. **GitHub:** use a fine-grained token limited to the repositories the agent needs, and keep read-only unless you want it to open issues or pull requests.
+
+**Remove MCP Server** takes the entry out of both configs and deletes its settings file.
+
+Requirements: `npx` for the databases (the MCP Toolbox package is pinned to `@toolbox-sdk/server@1.18.0`), and `github-mcp-server` on PATH for GitHub. The dev container installs both.
 
 ## The project template
 
@@ -105,7 +133,7 @@ Each layer catches mistakes the cheaper ones miss.
 2. In VS Code: Extensions view, `...` menu, **Install from VSIX...**. Or on the command line:
 
    ```
-   code --install-extension clojure-ai-pack-0.3.0.vsix
+   code --install-extension clojure-ai-pack-0.4.0.vsix
    ```
 
 The listed extensions install automatically from your editor's marketplace.
@@ -174,6 +202,8 @@ This pack assembles other people's work. The two pieces that do the hardest part
 |---|---|---|
 | [clojure-mcp](https://github.com/bhauman/clojure-mcp) | The live REPL for agents (`clojure_eval`, `list_nrepl_ports`, `paren_repair`) | EPL-2.0 |
 | [clojure-mcp-light](https://github.com/bhauman/clojure-mcp-light) | `clj-paren-repair-claude-hook` and `clj-paren-repair`, which fix delimiters in agent edits | EPL-2.0 |
+
+Database and GitHub servers offered by Add MCP Server: [MCP Toolbox for Databases](https://github.com/googleapis/mcp-toolbox) by Google (Apache-2.0) and [github-mcp-server](https://github.com/github/github-mcp-server) by GitHub (MIT). They are downloaded when you use them, not bundled.
 
 Also used: [Calva](https://github.com/BetterThanTomorrow/calva), [clj-kondo](https://github.com/clj-kondo/clj-kondo), [cljfmt](https://github.com/weavejester/cljfmt), [Malli](https://github.com/metosin/malli), [test.check](https://github.com/clojure/test.check), [Babashka](https://github.com/babashka/babashka), [bbin](https://github.com/babashka/bbin), [Claude Code](https://code.claude.com) and [Gemini CLI](https://github.com/google-gemini/gemini-cli).
 

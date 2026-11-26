@@ -6,3 +6,4 @@
 .portal/
 target/
 .env
+.clojure-ai/secrets/

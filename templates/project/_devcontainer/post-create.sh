@@ -51,6 +51,7 @@ fi
 CLOJURE_MCP_TAG="v0.6.0"
 CLOJURE_MCP_SHA="2b0213f"
 CLOJURE_MCP_LIGHT_TAG="v0.2.2"
+GITHUB_MCP_TAG="v2.3.0"
 
 step "clojure-mcp $CLOJURE_MCP_TAG (live REPL for agents)"
 if ! clojure -Ttools list 2>/dev/null | grep -q '^mcp'; then
@@ -65,6 +66,25 @@ fi
 if ! have clj-paren-repair; then
   bbin install https://github.com/bhauman/clojure-mcp-light.git --tag "$CLOJURE_MCP_LIGHT_TAG" \
     --as clj-paren-repair --main-opts '["-m" "clojure-mcp-light.paren-repair"]'
+fi
+
+step "github-mcp-server $GITHUB_MCP_TAG (used by Add MCP Server > GitHub)"
+if ! have github-mcp-server; then
+  case "$(uname -m)" in
+    x86_64) gh_arch="x86_64" ;;
+    aarch64|arm64) gh_arch="arm64" ;;
+    *) gh_arch="" ;;
+  esac
+  if [ -n "$gh_arch" ]; then
+    tmp="$(mktemp -d)"
+    curl -fsSL -o "$tmp/gh.tar.gz" \
+      "https://github.com/github/github-mcp-server/releases/download/$GITHUB_MCP_TAG/github-mcp-server_Linux_$gh_arch.tar.gz"
+    tar -xzf "$tmp/gh.tar.gz" -C "$tmp"
+    install -m 0755 "$tmp/github-mcp-server" "$BIN/github-mcp-server"
+    rm -rf "$tmp"
+  else
+    echo "Unsupported CPU for github-mcp-server: $(uname -m). Skipping."
+  fi
 fi
 
 step "Claude Code CLI"
