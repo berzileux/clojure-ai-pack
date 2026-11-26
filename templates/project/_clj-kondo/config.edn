@@ -1,3 +1,9 @@
-{:linters {:unused-namespace {:level :warning}
+{;; Run `bb kondo-init` once (and after changing deps) so clj-kondo knows
+ ;; every var in your libraries. Then a call to a function that does not
+ ;; exist, such as clojure.string/joinn, is an error, not a guess.
+ :linters {:unresolved-var      {:level :error}
+           :unresolved-symbol   {:level :error}
+           :invalid-arity       {:level :error}
+           :unused-namespace    {:level :warning}
            :unused-referred-var {:level :warning}
-           :redundant-let {:level :warning}}}
+           :redundant-let       {:level :warning}}}

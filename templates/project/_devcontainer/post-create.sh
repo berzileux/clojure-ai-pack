@@ -64,5 +64,8 @@ fi
 step "Warm the dependency cache"
 clojure -P -M:test:nrepl
 
+step "Teach clj-kondo the libraries on the classpath"
+bb kondo-init
+
 step "Done"
 bash .devcontainer/doctor.sh

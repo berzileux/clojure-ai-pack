@@ -49,6 +49,7 @@ test('project template renders paths, dotfiles and namespaces', () => {
     'bb.edn',
     'src/my_app/core.clj',
     'test/my_app/core_test.clj',
+    'dev/user.clj',
   ]) {
     assert.ok(fs.existsSync(path.join(dest, f)), `missing ${f}`);
   }

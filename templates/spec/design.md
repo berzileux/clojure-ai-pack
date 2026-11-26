@@ -2,12 +2,14 @@
 
 ## Data shapes
 
-Describe the data first. Example:
+Describe the data first, as Malli schemas. They become the validation at the edge and the generators for property tests. Example:
 
 ```clojure
-{:donor/id      uuid?
- :donor/email   string?
- :donation/amount pos-int?}   ; cents
+(def Donation
+  [:map
+   [:donor/id :uuid]
+   [:donor/email :string]
+   [:donation/amount [:int {:min 1}]]])   ; cents
 ```
 
 ## Functions

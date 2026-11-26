@@ -34,10 +34,11 @@ The AI agent extension is not bundled, so the pack still installs from Open VSX 
 ```
 AGENTS.md                  agent steering: REPL-first workflow, style, safety
 CLAUDE.md                  imports AGENTS.md for Claude Code
-deps.edn                   Clojure 1.12, :test and :nrepl aliases
-bb.edn                     bb repl | test | lint | doctor
-src/<name>/core.clj        starter namespace with a rich comment block
-test/<name>/core_test.clj
+deps.edn                   Clojure 1.12, Malli; :test (test.check, test-runner) and :nrepl aliases
+bb.edn                     bb verify | repl | test | lint | fmt | fmt-check | kondo-init | doctor
+src/<name>/core.clj        starter namespace: Malli schemas, a function schema, edge validation
+test/<name>/core_test.clj  example tests, property tests, instrumentation fixture
+dev/user.clj               REPL helpers: exists?, check-symbols, signature, instrument!
 specs/README.md
 .mcp.json                  clojure-mcp: gives the agent a live REPL
 .claude/settings.json      hooks: paren repair before and after edits, clj-kondo after edits
@@ -50,9 +51,27 @@ specs/README.md
 
 ### How the agent loop works
 
-1. **Steering.** `AGENTS.md` tells the agent to evaluate in the REPL before editing, work from `specs/`, and finish only when `bb test` and `bb lint` pass.
+1. **Steering.** `AGENTS.md` tells the agent to evaluate in the REPL before editing, check that functions exist, work from `specs/`, and finish only when `bb verify` passes.
 2. **Live REPL.** `.mcp.json` starts [clojure-mcp](https://github.com/bhauman/clojure-mcp) with its `:repl` profile. It attaches to the REPL in `.nrepl-port` (written by Calva jack-in or `bb repl`), or starts one if none is running.
 3. **Hooks.** Before and after every `Write`/`Edit`, [clojure-mcp-light](https://github.com/bhauman/clojure-mcp-light)'s `clj-paren-repair-claude-hook` fixes delimiters. After every edit, `kondo-lint.bb` lints the file; lint errors exit with code 2, which sends them back to the agent to fix.
+
+### Verification layers
+
+Each layer catches mistakes the cheaper ones miss.
+
+| # | Layer | Tool | Catches | When |
+|---|---|---|---|---|
+| 1 | Syntax | clj-paren-repair hook | Unbalanced delimiters | Every edit |
+| 2 | Static analysis | clj-kondo | Undefined symbols, wrong arity, unused code | Every edit, `bb lint` |
+| 3 | Formatting | cljfmt | Style drift | `bb fmt-check` |
+| 4 | Made-up functions | clj-kondo `:unresolved-var` after `bb kondo-init`; `exists?` in `dev/user.clj` | Calls to functions that do not exist | Every edit, and at the REPL before use |
+| 5 | REPL evaluation | clojure-mcp `clojure_eval` | Runtime errors, wrong results | While developing |
+| 6 | Data contracts | Malli `:malli/schema` with instrumentation | Wrong map shapes, missing keys, unexpected `nil` | REPL (`instrument!`) and every test run |
+| 7 | Example tests | clojure.test | Known cases | `bb test` |
+| 8 | Property tests | test.check with generators from the Malli schemas | Edge cases nobody wrote down | `bb test` |
+| 9 | Fresh JVM | `clojure -X:test` | Code that only works because of stale REPL state | `bb verify` |
+
+`bb verify` runs 2, 3 and 7 to 9 in order and stops at the first failure. It is the only verdict the agent may report as done.
 
 ## Install
 
@@ -62,7 +81,7 @@ specs/README.md
 2. In VS Code: Extensions view, `...` menu, **Install from VSIX...**. Or on the command line:
 
    ```
-   code --install-extension clojure-ai-pack-0.1.0.vsix
+   code --install-extension clojure-ai-pack-0.2.0.vsix
    ```
 
 The listed extensions install automatically from your editor's marketplace.
@@ -89,8 +108,7 @@ bbin install https://github.com/bhauman/clojure-mcp-light.git --tag v0.2.2
 ```
 bb repl            # or Clojure AI: Start REPL
 claude             # agent picks up AGENTS.md, .mcp.json and the hooks
-bb test
-bb lint
+bb verify          # the gate: lint, format, tests in a fresh JVM
 ```
 
 Start a feature with **Clojure AI: New Feature Spec**, fill in `requirements.md`, then ask the agent to work through `tasks.md`.

@@ -1,8 +1,8 @@
 {
   "name": "clojure-ai-pack",
   "displayName": "Clojure AI Pack",
-  "description": "Agent-ready Clojure environment: Calva, REPL-first agent steering, spec templates, paren-repair hooks and a live REPL for AI agents through clojure-mcp.",
-  "version": "0.1.0",
+  "description": "Agent-ready Clojure environment: Calva, REPL-first agent steering, a layered verification gate (paren repair, clj-kondo, cljfmt, Malli, property tests, fresh-JVM tests) and a live REPL for AI agents through clojure-mcp.",
+  "version": "0.2.0",
   "publisher": "berzileux",
   "license": "MIT",
   "repository": {

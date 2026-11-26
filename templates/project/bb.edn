@@ -1,12 +1,31 @@
-{:tasks
- {repl   {:doc  "Start a headless nREPL server; writes .nrepl-port"
-          :task (clojure "-M:nrepl")}
+{:deps {dev.weavejester/cljfmt {:mvn/version "0.16.6"}}
 
-  test   {:doc  "Run the test suite"
-          :task (clojure "-X:test")}
+ :tasks
+ {:requires ([clojure.string :as str]
+             [cljfmt.tool :as fmt])
 
-  lint   {:doc  "Lint src and test with clj-kondo"
-          :task (shell "clj-kondo --lint src test")}
+  repl       {:doc  "Start a headless nREPL server; writes .nrepl-port"
+              :task (clojure "-M:nrepl")}
 
-  doctor {:doc  "Check the toolchain"
-          :task (shell "bash .devcontainer/doctor.sh")}}}
+  kondo-init {:doc  "Teach clj-kondo every library on the classpath so it can flag made-up functions"
+              :task (let [cp (-> (shell {:out :string} "clojure -Spath -M:test:nrepl") :out str/trim)]
+                      (shell "clj-kondo" "--lint" cp "--dependencies" "--parallel" "--copy-configs"))}
+
+  lint       {:doc  "Static analysis: syntax, undefined vars, wrong arity"
+              :task (shell "clj-kondo --lint src test dev --fail-level error")}
+
+  fmt-check  {:doc  "Fail if any file is not formatted"
+              :task (fmt/check {:paths ["src" "test" "dev"]})}
+
+  fmt        {:doc  "Format all files in place"
+              :task (fmt/fix {:paths ["src" "test" "dev"]})}
+
+  test       {:doc  "Example and property tests in a fresh JVM"
+              :task (clojure "-X:test")}
+
+  verify     {:doc     "The gate: lint, format check, then tests in a fresh JVM. Stops at the first failure."
+              :depends [lint fmt-check test]
+              :task    (println "verify: all checks passed")}
+
+  doctor     {:doc  "Check the toolchain"
+              :task (shell "bash .devcontainer/doctor.sh")}}}
