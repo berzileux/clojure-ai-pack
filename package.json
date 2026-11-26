@@ -1,0 +1,104 @@
+{
+  "name": "clojure-ai-pack",
+  "displayName": "Clojure AI Pack",
+  "description": "Agent-ready Clojure environment: Calva, REPL-first agent steering, spec templates, paren-repair hooks and a live REPL for AI agents through clojure-mcp.",
+  "version": "0.1.0",
+  "publisher": "berzileux",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/berzileux/clojure-ai-pack"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Extension Packs",
+    "Programming Languages",
+    "AI"
+  ],
+  "keywords": [
+    "clojure",
+    "calva",
+    "repl",
+    "ai",
+    "agent",
+    "mcp"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [],
+  "extensionPack": [
+    "betterthantomorrow.calva",
+    "usernamehw.errorlens",
+    "EditorConfig.EditorConfig"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "clojureAiPack.initProject",
+        "title": "Initialize Agent-Ready Project",
+        "category": "Clojure AI"
+      },
+      {
+        "command": "clojureAiPack.newSpec",
+        "title": "New Feature Spec",
+        "category": "Clojure AI"
+      },
+      {
+        "command": "clojureAiPack.startRepl",
+        "title": "Start REPL (Calva Jack-In)",
+        "category": "Clojure AI"
+      },
+      {
+        "command": "clojureAiPack.copyNamespaceContext",
+        "title": "Copy Namespace Context for Agent",
+        "category": "Clojure AI"
+      },
+      {
+        "command": "clojureAiPack.installAgent",
+        "title": "Install Claude Code Extension",
+        "category": "Clojure AI"
+      },
+      {
+        "command": "clojureAiPack.doctor",
+        "title": "Check Toolchain",
+        "category": "Clojure AI"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "clojureAiPack.copyNamespaceContext",
+          "when": "editorLangId == clojure",
+          "group": "9_cutcopypaste"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Clojure AI Pack",
+      "properties": {
+        "clojureAiPack.agentExtensionId": {
+          "type": "string",
+          "default": "anthropic.claude-code",
+          "description": "Extension installed by the 'Install Claude Code Extension' command. Change it to use another agent extension."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "[clojure]": {
+        "editor.formatOnSave": true,
+        "editor.rulers": [
+          100
+        ]
+      },
+      "calva.showCalvaSaysOnStart": false
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "package": "node -e \"require('fs').mkdirSync('dist',{recursive:true})\" && vsce package --out dist/"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.0.0"
+  }
+}

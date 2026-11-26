@@ -1,0 +1,8 @@
+.cpcache/
+.nrepl-port
+.lsp/.cache/
+.clj-kondo/.cache/
+.calva/output-window/
+.portal/
+target/
+.env

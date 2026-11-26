@@ -1,0 +1,12 @@
+{:tasks
+ {repl   {:doc  "Start a headless nREPL server; writes .nrepl-port"
+          :task (clojure "-M:nrepl")}
+
+  test   {:doc  "Run the test suite"
+          :task (clojure "-X:test")}
+
+  lint   {:doc  "Lint src and test with clj-kondo"
+          :task (shell "clj-kondo --lint src test")}
+
+  doctor {:doc  "Check the toolchain"
+          :task (shell "bash .devcontainer/doctor.sh")}}}

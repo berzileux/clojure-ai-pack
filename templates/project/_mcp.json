@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "clojure-mcp": {
+      "command": "clojure",
+      "args": [
+        "-Tmcp",
+        "start",
+        ":config-profile",
+        ":repl",
+        ":fallback-nrepl",
+        "true"
+      ]
+    }
+  }
+}

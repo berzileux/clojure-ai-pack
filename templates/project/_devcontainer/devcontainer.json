@@ -1,0 +1,31 @@
+{
+  "name": "{{project-name}} (Clojure AI)",
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "21",
+      "jdkDistro": "tem"
+    },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "lts"
+    }
+  },
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "remoteEnv": {
+    "PATH": "${containerEnv:PATH}:/home/vscode/.local/bin"
+  },
+  "mounts": [
+    "source=clojure-ai-m2,target=/home/vscode/.m2,type=volume",
+    "source=clojure-ai-gitlibs,target=/home/vscode/.gitlibs,type=volume"
+  ],
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "betterthantomorrow.calva",
+        "usernamehw.errorlens",
+        "EditorConfig.EditorConfig",
+        "anthropic.claude-code"
+      ]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "calva.replConnectSequences": [
+    {
+      "name": "{{project-name}} (deps.edn)",
+      "projectType": "deps.edn",
+      "cljsType": "none",
+      "menuSelections": {
+        "cljAliases": ["test"]
+      }
+    }
+  ],
+  "files.exclude": {
+    "**/.cpcache": true,
+    "**/.clj-kondo/.cache": true,
+    "**/.lsp/.cache": true
+  }
+}

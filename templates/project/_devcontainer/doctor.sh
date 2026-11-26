@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Reports which tools in the Clojure AI toolchain are installed.
+# Exits 1 if a required tool is missing.
+
+export PATH="$PATH:$HOME/.local/bin"
+missing=0
+
+check() {
+  local name="$1" required="$2"; shift 2
+  local output
+  # The command's own exit status decides; head is applied afterwards so it
+  # cannot mask a failure. JVM notices are dropped from the version line.
+  if output="$("$@" 2>&1)"; then
+    printf '  %-34s %s\n' "$name" "$(printf '%s\n' "$output" | grep -v '^Picked up' | head -n 1)"
+  else
+    if [ "$required" = "required" ]; then
+      printf '  %-34s MISSING (required)\n' "$name"
+      missing=1
+    else
+      printf '  %-34s missing (optional)\n' "$name"
+    fi
+  fi
+}
+
+echo "Clojure AI toolchain"
+check "java"                           required java -version
+check "clojure"                        required clojure --version
+check "bb (babashka)"                  required bb --version
+check "clj-kondo"                      required clj-kondo --version
+check "clojure-mcp (clojure -Tmcp)"    optional bash -c "clojure -Ttools list | grep -E '^mcp'"
+check "clj-paren-repair-claude-hook"   optional bash -c "command -v clj-paren-repair-claude-hook"
+check "claude (Claude Code CLI)"       optional claude --version
+
+if [ "$missing" -ne 0 ]; then
+  echo "Some required tools are missing. Run .devcontainer/post-create.sh or install them manually."
+  exit 1
+fi
+echo "Required tools present."

@@ -1,0 +1,3 @@
+{:linters {:unused-namespace {:level :warning}
+           :unused-referred-var {:level :warning}
+           :redundant-let {:level :warning}}}

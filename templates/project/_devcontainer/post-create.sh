@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Installs the Clojure toolchain and agent tooling inside the dev container.
+# Safe to run again: each step skips what is already installed.
+set -euo pipefail
+
+BIN="$HOME/.local/bin"
+mkdir -p "$BIN"
+export PATH="$PATH:$BIN"
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+step() { printf '\n== %s\n' "$1"; }
+
+step "Clojure CLI"
+if ! have clojure; then
+  tmp="$(mktemp -d)"
+  curl -fsSL -o "$tmp/linux-install.sh" \
+    https://github.com/clojure/brew-install/releases/latest/download/linux-install.sh
+  bash "$tmp/linux-install.sh" --prefix "$HOME/.local"
+  rm -rf "$tmp"
+fi
+clojure --version
+
+step "Babashka"
+if ! have bb; then
+  tmp="$(mktemp -d)"
+  curl -fsSL -o "$tmp/install" https://raw.githubusercontent.com/babashka/babashka/master/install
+  bash "$tmp/install" --dir "$BIN"
+  rm -rf "$tmp"
+fi
+bb --version
+
+step "clj-kondo"
+if ! have clj-kondo; then
+  tmp="$(mktemp -d)"
+  curl -fsSL -o "$tmp/install-clj-kondo" \
+    https://raw.githubusercontent.com/clj-kondo/clj-kondo/master/script/install-clj-kondo
+  bash "$tmp/install-clj-kondo" --dir "$BIN"
+  rm -rf "$tmp"
+fi
+clj-kondo --version
+
+step "bbin"
+if ! have bbin; then
+  curl -fsSL -o "$BIN/bbin" https://raw.githubusercontent.com/babashka/bbin/v0.2.5/bbin
+  chmod +x "$BIN/bbin"
+fi
+
+step "clojure-mcp (live REPL for agents)"
+if ! clojure -Ttools list 2>/dev/null | grep -q '^mcp'; then
+  clojure -Ttools install-latest :lib io.github.bhauman/clojure-mcp :as mcp
+fi
+
+step "clojure-mcp-light paren-repair hook"
+if ! have clj-paren-repair-claude-hook; then
+  bbin install https://github.com/bhauman/clojure-mcp-light.git --tag v0.2.2
+fi
+
+step "Claude Code CLI"
+if ! have claude; then
+  npm install -g @anthropic-ai/claude-code
+fi
+
+step "Warm the dependency cache"
+clojure -P -M:test:nrepl
+
+step "Done"
+bash .devcontainer/doctor.sh
