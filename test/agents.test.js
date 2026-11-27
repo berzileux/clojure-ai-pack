@@ -65,3 +65,15 @@ test('render shows the right agent controls', () => {
 test('escapeHtml', () => {
   assert.strictEqual(escapeHtml('"<&>'), '&quot;&lt;&amp;&gt;');
 });
+
+test('render leads with Reopen in container outside, Open agent inside', () => {
+  const outside = render({ ...baseStatus, agent: 'claude', inContainer: false }, 'x');
+  assert.match(outside, /data-cmd="reopenInContainer" class="primary">Reopen in container/);
+  assert.ok(outside.indexOf('reopenInContainer') < outside.indexOf('data-cmd="openAgent"'));
+  assert.ok(!outside.includes('rebuildContainer'));
+
+  const inside = render({ ...baseStatus, agent: 'claude', inContainer: true }, 'x');
+  assert.match(inside, /data-cmd="openAgent" class="primary"/);
+  assert.match(inside, /data-cmd="rebuildContainer">Rebuild container/);
+  assert.ok(!inside.includes('reopenInContainer'));
+});

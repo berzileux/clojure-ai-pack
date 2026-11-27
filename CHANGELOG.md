@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+
+- Sidebar: "Reopen in container" button (outside the container) and "Rebuild container" (inside), with a status row showing which one you are in. Offers to install Dev Containers if missing.
+- Initialize project now offers to reopen in the dev container straight away.
+
 ## 0.4.1
 
 - Dev container: take ownership of the root-owned `~/.m2` and `~/.gitlibs` volumes before downloading, which caused "Error building classpath".

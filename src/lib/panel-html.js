@@ -46,10 +46,21 @@ function render(status, cspSource) {
     )
     .join('');
 
-  const buttons = ACTIONS.map(
-    ([id, label]) =>
-      `<button data-cmd="${id}"${id === 'openAgent' ? ' class="primary"' : ''}>${escapeHtml(label)}</button>`
-  ).join('');
+  // Outside the container the next step is to reopen in it, so that button
+  // leads. Inside, the agent leads and rebuild sits at the end.
+  const containerAction = status.inContainer
+    ? ['rebuildContainer', 'Rebuild container']
+    : ['reopenInContainer', 'Reopen in container'];
+  const actions = status.inContainer
+    ? [...ACTIONS, containerAction]
+    : [containerAction, ...ACTIONS];
+  const primary = status.inContainer ? 'openAgent' : 'reopenInContainer';
+  const buttons = actions
+    .map(
+      ([id, label]) =>
+        `<button data-cmd="${id}"${id === primary ? ' class="primary"' : ''}>${escapeHtml(label)}</button>`
+    )
+    .join('');
 
   const agentButtons =
     agent === 'gemini'

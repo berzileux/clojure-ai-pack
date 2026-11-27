@@ -94,6 +94,16 @@ async function initProject() {
   };
   const result = copyTree(path.join(TEMPLATES, 'project'), root, vars);
   report(`Initialized agent-ready project in ${root}`, result);
+  if (!inDevContainer() && hasDevcontainerConfig(root)) {
+    const choice = await vscode.window.showInformationMessage(
+      'Clojure AI: project ready. Open it in the dev container now? The first build takes a few minutes.',
+      'Reopen in Container',
+      'Later'
+    );
+    if (choice === 'Reopen in Container') {
+      await reopenInContainer();
+    }
+  }
 }
 
 async function newSpec() {
@@ -158,6 +168,73 @@ async function copyNamespaceContext() {
   });
   await vscode.env.clipboard.writeText(context);
   vscode.window.showInformationMessage('Clojure AI: namespace context copied. Paste it into your agent.');
+}
+
+// Dev container commands
+
+const DEV_CONTAINERS_EXT = 'ms-vscode-remote.remote-containers';
+
+function inDevContainer() {
+  return vscode.env.remoteName === 'dev-container';
+}
+
+function hasDevcontainerConfig(root) {
+  return Boolean(root) && fs.existsSync(path.join(root, '.devcontainer', 'devcontainer.json'));
+}
+
+// Runs a Dev Containers command by id; if the id is not available in this
+// version, falls back to the Command Palette filtered to that command.
+async function runDevContainersCommand(id, title) {
+  if (!vscode.extensions.getExtension(DEV_CONTAINERS_EXT)) {
+    const choice = await vscode.window.showWarningMessage(
+      'Clojure AI: the Dev Containers extension (Microsoft) is needed to open the project in a container.',
+      'Install'
+    );
+    if (choice === 'Install') {
+      await vscode.commands.executeCommand('workbench.extensions.installExtension', DEV_CONTAINERS_EXT);
+      vscode.window.showInformationMessage('Clojure AI: Dev Containers installed. Click the container button again.');
+    }
+    return;
+  }
+  const all = await vscode.commands.getCommands(true);
+  if (all.includes(id)) {
+    await vscode.commands.executeCommand(id);
+  } else {
+    await vscode.commands.executeCommand('workbench.action.quickOpen', `>${title}`);
+  }
+}
+
+async function reopenInContainer() {
+  if (inDevContainer()) {
+    vscode.window.showInformationMessage('Clojure AI: already running inside the dev container.');
+    return;
+  }
+  const root = await workspaceRoot();
+  if (!root) {
+    return;
+  }
+  if (!hasDevcontainerConfig(root)) {
+    const choice = await vscode.window.showWarningMessage(
+      'Clojure AI: this folder has no .devcontainer yet. Initialize the project first.',
+      'Initialize project'
+    );
+    if (choice === 'Initialize project') {
+      await initProject();
+    }
+    return;
+  }
+  await runDevContainersCommand('remote-containers.reopenInContainer', 'Dev Containers: Reopen in Container');
+}
+
+async function rebuildContainer() {
+  if (inDevContainer()) {
+    await runDevContainersCommand('remote-containers.rebuildContainer', 'Dev Containers: Rebuild Container');
+  } else {
+    await runDevContainersCommand(
+      'remote-containers.rebuildAndReopenInContainer',
+      'Dev Containers: Rebuild and Reopen in Container'
+    );
+  }
 }
 
 // Agent commands
@@ -308,6 +385,16 @@ async function getStatus() {
       hint: geminiKeySet ? 'Stored in secure storage.' : 'Or sign in with Google inside the CLI.',
     });
   }
+  const container = inDevContainer();
+  checks.push({
+    ok: container,
+    label: 'Running in dev container',
+    hint: container
+      ? ''
+      : hasDevcontainerConfig(root)
+        ? 'Use Reopen in container.'
+        : 'Initialize the project, then reopen in container.',
+  });
   checks.push({ ok: Boolean(vscode.extensions.getExtension('betterthantomorrow.calva')), label: 'Calva' });
   checks.push({ ok: hasClojure, label: 'Clojure CLI' });
   checks.push({ ok: hasBb, label: 'Babashka (bb)' });
@@ -332,7 +419,7 @@ async function getStatus() {
     }
   }
 
-  return { agent, checks, geminiKeySet, claudeInstalled };
+  return { agent, checks, geminiKeySet, claudeInstalled, inContainer: container };
 }
 
 function activate(context) {
@@ -351,6 +438,8 @@ function activate(context) {
     'clojureAiPack.installAgent': installAgent,
     'clojureAiPack.doctor': doctor,
     'clojureAiPack.openAgent': openAgent,
+    'clojureAiPack.reopenInContainer': reopenInContainer,
+    'clojureAiPack.rebuildContainer': rebuildContainer,
     'clojureAiPack.selectAgent': selectAgent,
     'clojureAiPack.setGeminiKey': setGeminiKey,
     'clojureAiPack.clearGeminiKey': clearGeminiKey,

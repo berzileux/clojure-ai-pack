@@ -13,6 +13,8 @@ const ALLOWED = new Set([
   'setGeminiKey',
   'clearGeminiKey',
   'installAgent',
+  'reopenInContainer',
+  'rebuildContainer',
 ]);
 
 class AgentPanel {
