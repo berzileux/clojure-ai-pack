@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- The `be-` commands moved from `~/.local/bin` (written by `post-create.sh`) into the project, in `.clojure-ai/bin`, which the dev container puts on PATH. `be-update` now refreshes them in place, so a changed or new command works at once; `post-create.sh` is needed only when `be-update` says the dev container scripts changed.
+- `post-create.sh` adds `.clojure-ai/bin` to PATH once (in `.bashrc`, and `devcontainer.json` sets it for new containers) and removes the copies older versions put in `~/.local/bin`.
+- Upgrading from 0.5.x: `be-update`, then `bash .devcontainer/post-create.sh` once, then a new terminal.
+
 ## 0.5.6
 
 - `be-help` lists every `be-` command in a table, marks any not installed yet, and points to the `bb` project tasks. `be-help <command>` explains one command.

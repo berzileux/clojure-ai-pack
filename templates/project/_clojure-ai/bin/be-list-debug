@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# be-list-debug: list REPL/debug targets and sub-folder projects not registered yet.
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/be-lib.sh"
+cd "$ROOT" && exec node .clojure-ai/repl-target.js list

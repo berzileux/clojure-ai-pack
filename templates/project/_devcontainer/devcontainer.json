@@ -12,7 +12,7 @@
   },
   "postCreateCommand": "bash .devcontainer/post-create.sh",
   "remoteEnv": {
-    "PATH": "${containerEnv:PATH}:/home/vscode/.local/bin"
+    "PATH": "${containerWorkspaceFolder}/.clojure-ai/bin:${containerEnv:PATH}:/home/vscode/.local/bin"
   },
   "mounts": [
     "source=clojure-ai-m2,target=/home/vscode/.m2,type=volume",

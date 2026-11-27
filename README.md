@@ -60,11 +60,13 @@ Install the new `.vsix`, then run **Update project files** (sidebar, shown first
 
 | Kind of file | Examples | What happens |
 |---|---|---|
-| Pack scripts | `.devcontainer/post-create.sh`, `doctor.sh`, `.clojure-ai/repl-target.js`, hook scripts, `.clojure-ai/version` | Replaced with the new version |
+| Pack scripts | the `be-` commands in `.clojure-ai/bin`, `.devcontainer/post-create.sh`, `doctor.sh`, `.clojure-ai/repl-target.js`, hook scripts, `.clojure-ai/version` | Replaced with the new version |
 | Config you may have edited | `devcontainer.json`, `bb.edn`, `deps.edn`, `.vscode/settings.json`, `AGENTS.md`, `.mcp.json`, … | Added if missing; if yours differs, the new version is written beside it as `<file>.new` to merge by hand. Yours is never overwritten |
 | Your code | `src/`, `test/`, `dev/`, `specs/` | Never touched, not even to restore a deleted file |
 
-After an update that changes dev container scripts, rebuild the container or run `bash .devcontainer/post-create.sh`. Delete each `.new` file once merged.
+The `be-` commands are pack scripts too, so they update in place. Only when `be-update` reports that dev container scripts changed do you run `bash .devcontainer/post-create.sh` (or rebuild). Delete each `.new` file once merged.
+
+**Upgrading from 0.5.x:** run `be-update` once with 0.6.0 installed, then `bash .devcontainer/post-create.sh` once, then open a new terminal. That puts `.clojure-ai/bin` on PATH and removes the old copies from `~/.local/bin`. After that, `be-update` alone is enough.
 
 ## REPL targets for sub-folder projects
 
@@ -80,9 +82,11 @@ Each target is a Calva connect sequence in `.vscode/settings.json` with `autoSel
 
 All entry points use the same script, `.clojure-ai/repl-target.js`. It never overwrites a `settings.json` that has comments or invalid JSON.
 
-Why two terminal forms: Babashka reads only the `bb.edn` in the current folder, so inside `app/` (which usually has its own `bb.edn`) `bb add-debug` cannot find the root's task. The dev container therefore installs `be-add-debug`, `be-remove-debug` and `be-list-debug` commands that find the project root by walking up, and take a folder relative to where you are.
+Why two terminal forms: Babashka reads only the `bb.edn` in the current folder, so inside `app/` (which usually has its own `bb.edn`) `bb add-debug` cannot find the root's task. So the project carries `be-add-debug`, `be-remove-debug` and `be-list-debug` commands, which take a folder relative to where you are.
 
-All commands the pack installs in the container start with `be-`: `be-help`, `be-add-debug`, `be-remove-debug`, `be-list-debug`, `be-version`, `be-update`. Run `be-help` for a table of them, or `be-help <command>` for details. Tasks in `bb.edn` keep plain names (`bb add-debug`), since they already live under `bb`.
+All the pack's terminal commands start with `be-`: `be-help`, `be-add-debug`, `be-remove-debug`, `be-list-debug`, `be-version`, `be-update`. Run `be-help` for a table of them, or `be-help <command>` for details.
+
+They live in the project, in `.clojure-ai/bin`, which the dev container puts on PATH. So `be-update` refreshes them in place and a changed command works at once, with no `post-create.sh` run and no new terminal. Run `post-create.sh` only when `be-update` says the dev container scripts changed. Tasks in `bb.edn` keep plain names (`bb add-debug`), since they already live under `bb`.
 
 **On Windows outside the container,** Calva may warn "LSP classpath lookup failed … Cannot run program clojure", because the Clojure CLI exists only in the container. It is harmless. The pack offers once to turn clojure-lsp off outside containers (it sets `"calva.enableClojureLspOnStart": "never"` in your user settings, only if you click **Turn off here**; also the command **Turn Off Clojure-LSP Outside Containers**). The project's `devcontainer.json` turns it back on inside the container.
 
@@ -170,7 +174,7 @@ Each layer catches mistakes the cheaper ones miss.
 2. In VS Code: Extensions view, `...` menu, **Install from VSIX...**. Or on the command line:
 
    ```
-   code --install-extension clojure-ai-pack-0.5.6.vsix
+   code --install-extension clojure-ai-pack-0.6.0.vsix
    ```
 
 The listed extensions install automatically from your editor's marketplace.

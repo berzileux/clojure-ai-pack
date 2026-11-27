@@ -13,6 +13,14 @@ function targetName(name) {
   return name.startsWith('_') ? '.' + name.slice(1) : name;
 }
 
+// Shell scripts and the be- commands in .clojure-ai/bin must stay executable.
+// (On a Windows host chmod has no effect; post-create.sh sets the bits in the
+// container.)
+function isExecutable(rel) {
+  const r = rel.split(path.sep).join('/');
+  return (r.endsWith('.sh') && !r.endsWith('/be-lib.sh')) || /^\.clojure-ai\/bin\/be-(?!lib\.sh$)/.test(r);
+}
+
 function render(text, vars) {
   return text.replace(/\{\{([a-z0-9-]+)\}\}/g, (match, key) =>
     Object.prototype.hasOwnProperty.call(vars, key) ? String(vars[key]) : match
@@ -52,7 +60,7 @@ function copyTree(srcDir, destDir, vars = {}, rel = '') {
     fs.mkdirSync(path.dirname(destPath), { recursive: true });
     const raw = fs.readFileSync(path.join(srcDir, srcRel), 'utf8');
     fs.writeFileSync(destPath, render(raw, vars));
-    if (destRel.endsWith('.sh')) {
+    if (isExecutable(destRel)) {
       fs.chmodSync(destPath, 0o755);
     }
     result.created.push(destRel);
@@ -72,4 +80,4 @@ function toSlug(text) {
     .slice(0, 60);
 }
 
-module.exports = { copyTree, render, targetName, toSlug };
+module.exports = { copyTree, render, targetName, toSlug, isExecutable };

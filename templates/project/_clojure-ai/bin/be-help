@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Lists the Clojure AI Pack's be- commands, or explains one: be-help <command>
+set -uo pipefail
+source "$(dirname "$(readlink -f "$0")")/be-lib.sh"
+
+detail() {
+  case "$1" in
+    be-help)
+      cat <<'TXT'
+be-help [command]
+  Without an argument, lists every be- command. With one, explains it.
+TXT
+      ;;
+    be-version)
+      cat <<'TXT'
+be-version
+  Prints berzileux.clojure-ai-pack <version>, then:
+    extension  the pack version installed in this container
+    project    the version this project was initialized with
+  If they differ, run be-update.
+TXT
+      ;;
+    be-update)
+      cat <<'TXT'
+be-update
+  Brings this project up to the pack version installed in this container.
+  Runs from any folder; finds the project root itself.
+    pack scripts (post-create.sh, doctor.sh, repl-target.js, hooks)  replaced
+    config you may have edited (bb.edn, deps.edn, devcontainer.json,
+      .vscode/settings.json, AGENTS.md, ...)  kept; new version written as <file>.new
+    your code (src, test, dev, specs)  never touched
+  The be- commands update in place and work straight away. Run
+  bash .devcontainer/post-create.sh only when be-update says the dev
+  container scripts changed. Merge or delete any .new files it lists.
+TXT
+      ;;
+    be-add-debug)
+      cat <<'TXT'
+be-add-debug [folder]
+  Registers a sub-folder project (one with its own deps.edn) as a REPL/debug
+  target, so Start REPL and the debugger use it when a file under it is open.
+    cd app && be-add-debug      registers app
+    be-add-debug app            the same, from the project root
+  Adds a Calva connect sequence to .vscode/settings.json. Refuses to rewrite a
+  settings.json with comments or invalid JSON.
+TXT
+      ;;
+    be-remove-debug)
+      cat <<'TXT'
+be-remove-debug [folder]
+  Unregisters a REPL/debug target. Same folder rules as be-add-debug.
+TXT
+      ;;
+    be-list-debug)
+      cat <<'TXT'
+be-list-debug
+  Lists registered REPL/debug targets, and sub-folder projects with a
+  deps.edn that are not registered yet.
+TXT
+      ;;
+    *)
+      echo "be-help: no command named $1. Run be-help for the list." >&2
+      return 1
+      ;;
+  esac
+}
+
+if [ $# -gt 0 ]; then
+  detail "$1"
+  exit $?
+fi
+
+version="$(be-version 2>/dev/null | head -n 1)"
+echo "Clojure AI Pack commands${version:+ ($version)}"
+echo
+missing=0
+row() {
+  local mark=" "
+  if ! command -v "$1" >/dev/null 2>&1; then mark="!"; missing=1; fi
+  printf ' %s %-17s %-50s %s\n' "$mark" "$1" "$2" "$3"
+}
+printf '   %-17s %-50s %s\n' "COMMAND" "WHAT IT DOES" "EXAMPLE"
+printf '   %-17s %-50s %s\n' "-------" "------------" "-------"
+row be-help         "This list; be-help <command> for details"        "be-help be-update"
+row be-version      "Pack version here, and the project's version"     "be-version"
+row be-update       "Bring project files up to the installed pack"     "be-update"
+row be-add-debug    "Register a sub-folder project as a REPL target"   "cd app && be-add-debug"
+row be-remove-debug "Unregister a REPL target"                          "cd app && be-remove-debug"
+row be-list-debug   "List REPL targets and unregistered projects"      "be-list-debug"
+echo
+echo "Project tasks (from the project root): bb verify, bb test, bb lint, bb fmt,"
+echo "bb repl, bb kondo-init, bb doctor. Run 'bb tasks' for the full list."
+if [ "$missing" -eq 1 ]; then
+  echo
+  echo "! not found: run be-update, then open a new terminal"
+fi

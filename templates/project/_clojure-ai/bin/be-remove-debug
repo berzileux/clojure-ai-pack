@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# be-remove-debug [folder]: unregister a REPL/debug target.
+# Without a folder, uses the current folder. A folder is relative to where you are.
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/be-lib.sh"
+be_here be-remove-debug
+target="${1:-}"
+if [ -n "$HERE" ]; then
+  target="$HERE${target:+/$target}"
+fi
+cd "$ROOT" && exec node .clojure-ai/repl-target.js remove "$target"

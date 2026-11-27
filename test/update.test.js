@@ -56,7 +56,7 @@ test('update adds, replaces pack scripts, writes .new for edited config, never t
   assert.ok(!fs.existsSync(p('test/my_app/core_test.clj')), 'deleted user test is not restored');
 
   assert.strictEqual(fs.readFileSync(p('.clojure-ai/version'), 'utf8').trim(), PACK_VERSION);
-  assert.ok(summary.lines.some((l) => /rebuild the container/.test(l)));
+  assert.ok(summary.lines.some((l) => /post-create\.sh/.test(l)));
   assert.ok(summary.lines[0].includes(`0.4.0 -> ${PACK_VERSION}`));
 });
 
@@ -89,4 +89,21 @@ test('the be-update CLI', () => {
   const bad = spawnSync('node', [CLI, os.tmpdir()], { encoding: 'utf8' });
   assert.strictEqual(bad.status, 1);
   assert.match(bad.stderr, /no Clojure AI project/);
+});
+
+test('be- commands live in .clojure-ai/bin, are pack-managed and executable', () => {
+  const { root, p } = oldProject();
+  fs.rmSync(p('.clojure-ai/bin'), { recursive: true });
+  const s = up.updateProject(TEMPLATE, root, PACK_VERSION, '/usr/bin');
+  for (const cmd of ['be-help', 'be-version', 'be-update', 'be-add-debug', 'be-remove-debug', 'be-list-debug']) {
+    assert.ok(s.added.includes(`.clojure-ai/bin/${cmd}`), cmd);
+    assert.ok(fs.statSync(p(`.clojure-ai/bin/${cmd}`)).mode & 0o100, `${cmd} executable`);
+  }
+  assert.strictEqual(up.kindOf('.clojure-ai/bin/be-help'), 'managed');
+  assert.ok(s.lines.some((l) => /be- commands updated in place/.test(l)));
+});
+
+test('binMissingFromPath', () => {
+  assert.strictEqual(up.binMissingFromPath('/w/p', '/usr/bin:/w/p/.clojure-ai/bin'), false);
+  assert.strictEqual(up.binMissingFromPath('/w/p', '/usr/bin'), true);
 });

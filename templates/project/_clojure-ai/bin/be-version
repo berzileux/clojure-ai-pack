@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# be-version: the pack version installed here, and the version of this project's files.
+set -uo pipefail
+source "$(dirname "$(readlink -f "$0")")/be-lib.sh"
+id="berzileux.clojure-ai-pack"
+ext_dir="$(be_extension_dir)"
+ext="${ext_dir##*/$id-}"
+proj=""
+if [ -f "$ROOT/.clojure-ai/version" ]; then proj="$(tr -d '[:space:]' < "$ROOT/.clojure-ai/version")"; fi
+echo "$id ${ext:-not installed in this container}"
+echo "  extension: ${ext:-not installed here (Install from VSIX inside the container)}"
+echo "  project:   ${proj:-unknown}"
+if [ -n "$ext" ] && [ -n "$proj" ] && [ "$ext" != "$proj" ]; then
+  echo "  The project files are $proj. Run be-update."
+fi

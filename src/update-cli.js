@@ -25,7 +25,7 @@ if (!root || !isProject(root)) {
 }
 
 try {
-  const { lines } = updateProject(TEMPLATES, path.resolve(root), PACK.version);
+  const { lines } = updateProject(TEMPLATES, path.resolve(root), PACK.version, process.env.PATH);
   console.log(lines.join('\n'));
 } catch (err) {
   process.stderr.write(`be-update: ${err.message}\n`);

@@ -11,7 +11,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { render, targetName, toSlug } = require('./scaffold');
+const { render, targetName, toSlug, isExecutable } = require('./scaffold');
 
 const MANAGED = new Set([
   '.clojure-ai/repl-target.js',
@@ -25,7 +25,7 @@ const MANAGED = new Set([
 const USER_PREFIXES = ['src/', 'test/', 'dev/', 'specs/'];
 
 function kindOf(rel) {
-  if (MANAGED.has(rel)) {
+  if (MANAGED.has(rel) || rel.startsWith('.clojure-ai/bin/')) {
     return 'managed';
   }
   if (USER_PREFIXES.some((p) => rel.startsWith(p))) {
@@ -98,7 +98,7 @@ function applyUpdate(root, plan) {
     if (item.action === 'add' || item.action === 'replace') {
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       fs.writeFileSync(dest, item.content);
-      if (dest.endsWith('.sh')) {
+      if (isExecutable(item.rel)) {
         fs.chmodSync(dest, 0o755);
       }
     } else if (item.action === 'new-copy') {
@@ -107,7 +107,7 @@ function applyUpdate(root, plan) {
   }
 }
 
-function summarize(plan, fromVersion, toVersion) {
+function summarize(plan, fromVersion, toVersion, pathMissing = false) {
   const pick = (a) => plan.filter((p) => p.action === a).map((p) => p.rel);
   const added = pick('add');
   const replaced = pick('replace');
@@ -125,8 +125,14 @@ function summarize(plan, fromVersion, toVersion) {
   if (!added.length && !replaced.length && !newCopies.length) {
     lines.push('Already up to date.');
   }
-  if (replaced.some((r) => r.startsWith('.devcontainer/'))) {
-    lines.push('Dev container scripts changed: rebuild the container, or run bash .devcontainer/post-create.sh.');
+  const commands = [...added, ...replaced].filter((r) => /^\.clojure-ai\/bin\/be-(?!lib\.sh$)/.test(r));
+  if (commands.length) {
+    lines.push(`be- commands updated in place: ${commands.map((r) => r.split('/').pop()).join(', ')}.`);
+  }
+  if (replaced.some((r) => r.startsWith('.devcontainer/')) || added.some((r) => r.startsWith('.devcontainer/'))) {
+    lines.push('Dev container scripts changed: run bash .devcontainer/post-create.sh (or Rebuild container).');
+  } else if (pathMissing) {
+    lines.push('The be- commands are not on PATH in this shell yet: run bash .devcontainer/post-create.sh once, then open a new terminal.');
   }
   lines.push('Your code in src, test, dev and specs was not touched.');
   return { lines, added, replaced, newCopies };
@@ -138,11 +144,17 @@ function readVersion(root) {
 }
 
 // Plans, applies and summarizes. Returns the summary.
-function updateProject(templateDir, root, packVersion) {
+// True when <root>/.clojure-ai/bin is not on the PATH given (the caller's).
+function binMissingFromPath(root, pathEnv) {
+  const bin = path.join(root, '.clojure-ai', 'bin');
+  return !(pathEnv || '').split(path.delimiter).some((p) => p && path.resolve(p) === bin);
+}
+
+function updateProject(templateDir, root, packVersion, pathEnv) {
   const from = readVersion(root);
   const plan = planUpdate(templateDir, root, projectVars(root, packVersion));
   applyUpdate(root, plan);
-  return summarize(plan, from, packVersion);
+  return summarize(plan, from, packVersion, pathEnv !== undefined && binMissingFromPath(root, pathEnv));
 }
 
-module.exports = { MANAGED, kindOf, projectVars, planUpdate, applyUpdate, summarize, readVersion, updateProject };
+module.exports = { MANAGED, kindOf, binMissingFromPath, projectVars, planUpdate, applyUpdate, summarize, readVersion, updateProject };
