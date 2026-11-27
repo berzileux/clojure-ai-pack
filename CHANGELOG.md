@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.5.4
+
+- Update Project Files (sidebar, shown first when a project is older than the pack; command palette; `be-update` in the container terminal from any folder). Adds new template files, replaces pack scripts, and writes `<file>.new` beside config you may have edited. Never touches `src`, `test`, `dev` or `specs`.
+- Status row "Project files <version>" shows whether a project matches the installed pack.
+- `.gitignore` ignores `*.new` merge leftovers.
+
+## 0.5.3
+
+- `be-version` in the dev container prints `berzileux.clojure-ai-pack <version>`, with the extension version installed in the container and the version the project was initialized with. Also shown at the bottom of the sidebar, by the command Show Version, and at the top of `bb doctor`.
+- Initialize records the pack version in `.clojure-ai/version`.
+
+## 0.5.2
+
+- Outside a container, on a machine without the Clojure CLI, offers once to set `calva.enableClojureLspOnStart` to `never` in user settings, which stops Calva's "LSP classpath lookup failed" warning. It changes the setting only when you click "Turn off here". Also available as the command Turn Off Clojure-LSP Outside Containers.
+- Activates when a folder contains `deps.edn` or a dev container config, so that offer can appear without opening the sidebar first.
+
+## 0.5.1
+
+- `add-debug`, `remove-debug` and `list-debug` commands installed in the dev container. They work from any folder, including inside a sub-project such as `app/`, where `bb add-debug` cannot (Babashka reads only the current folder's `bb.edn`). Without an argument they use the current folder.
+- `devcontainer.json` turns Calva's clojure-lsp on inside the container, so it can be switched off on Windows, where the Clojure CLI is absent.
+
 ## 0.5.0
 
 - REPL targets for sub-folder projects (for example `app/` with its own `deps.edn`): sidebar Add / Remove REPL target, and `bb add-debug <folder>`, `bb remove-debug <folder>`, `bb list-debug`. Each adds a Calva connect sequence so Start REPL and the debugger use the project closest to the open file.

@@ -15,6 +15,7 @@ const ALLOWED = new Set([
   'installAgent',
   'reopenInContainer',
   'rebuildContainer',
+  'updateProject',
 ]);
 
 class AgentPanel {

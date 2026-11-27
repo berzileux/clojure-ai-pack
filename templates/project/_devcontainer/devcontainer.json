@@ -20,6 +20,9 @@
   ],
   "customizations": {
     "vscode": {
+      "settings": {
+        "calva.enableClojureLspOnStart": "always-use-first-workspace-root"
+      },
       "extensions": [
         "betterthantomorrow.calva",
         "usernamehw.errorlens",

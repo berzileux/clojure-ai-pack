@@ -10,7 +10,7 @@ const { copyTree } = require('../src/lib/scaffold');
 const rt = require('../templates/project/_clojure-ai/repl-target');
 
 const TEMPLATES = path.join(__dirname, '..', 'templates');
-const vars = { 'project-name': 'demo', 'ns-root': 'demo', 'ns-path': 'demo' };
+const vars = { 'project-name': 'demo', 'ns-root': 'demo', 'ns-path': 'demo', 'pack-version': '9.9.9' };
 
 function project() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-'));

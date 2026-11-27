@@ -7,3 +7,5 @@
 target/
 .env
 .clojure-ai/secrets/
+# Merge leftovers from be-update; delete each once merged.
+*.new

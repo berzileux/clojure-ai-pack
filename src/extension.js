@@ -10,9 +10,12 @@ const { AGENTS, pickClaudeCommand, geminiCommand, normalizeAgent } = require('./
 const { AgentPanel } = require('./panel');
 // The same module the project's bb add-debug / remove-debug tasks run.
 const replTarget = require('../templates/project/_clojure-ai/repl-target');
+const { updateProject: runUpdate } = require('./lib/update');
 const { makeAddMcpServer, makeRemoveMcpServer, configuredServers } = require('./mcp-commands');
 
 const TEMPLATES = path.join(__dirname, '..', 'templates');
+const PACK = require('../package.json');
+const PACK_ID = `${PACK.publisher}.${PACK.name}`;
 const GEMINI_SECRET = 'clojureAiPack.geminiApiKey';
 
 let extContext = null;
@@ -93,6 +96,7 @@ async function initProject() {
     'project-name': name,
     'ns-root': name,
     'ns-path': name.replace(/-/g, '_'),
+    'pack-version': PACK.version,
   };
   const result = copyTree(path.join(TEMPLATES, 'project'), root, vars);
   report(`Initialized agent-ready project in ${root}`, result);
@@ -253,6 +257,100 @@ async function removeReplTarget() {
   }
   if (panel) {
     panel.refresh();
+  }
+}
+
+// Version
+
+function projectVersion(root) {
+  const file = root ? path.join(root, '.clojure-ai', 'version') : null;
+  return file && fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim() : null;
+}
+
+async function showVersion() {
+  const project = projectVersion(singleRoot());
+  const detail = project
+    ? project === PACK.version
+      ? 'This project was initialized with the same version.'
+      : `This project was initialized with ${project}. Run Initialize again to add files that are new since then; existing files are kept.`
+    : 'This folder was not initialized by the pack, or predates version tracking.';
+  vscode.window.showInformationMessage(`${PACK_ID} ${PACK.version}. ${detail}`);
+}
+
+async function updateProject() {
+  const root = await workspaceRoot();
+  if (!root) {
+    return;
+  }
+  if (!fs.existsSync(path.join(root, 'AGENTS.md')) && !fs.existsSync(path.join(root, '.clojure-ai'))) {
+    vscode.window.showWarningMessage('Clojure AI: this folder is not initialized yet. Use Initialize project.');
+    return;
+  }
+  let summary;
+  try {
+    summary = runUpdate(path.join(TEMPLATES, 'project'), root, PACK.version);
+  } catch (err) {
+    vscode.window.showErrorMessage(`Clojure AI: update failed: ${err.message}`);
+    return;
+  }
+  const output = vscode.window.createOutputChannel('Clojure AI');
+  summary.lines.forEach((l) => output.appendLine(l));
+  output.show(true);
+  const merges = summary.newCopies.length;
+  vscode.window.showInformationMessage(
+    `Clojure AI: project updated to ${PACK.version}: ${summary.added.length} added, ${summary.replaced.length} pack scripts updated` +
+      (merges ? `, ${merges} file(s) to merge (see .new files).` : '.')
+  );
+  if (panel) {
+    panel.refresh();
+  }
+}
+
+// Calva's language server outside containers
+
+const LSP_SETTING = 'calva.enableClojureLspOnStart';
+const LSP_OFFER_KEY = 'clojureAiPack.lspOfferDismissed';
+
+// Sets Calva's clojure-lsp to "never" in the user settings of this machine.
+// The project's devcontainer.json sets it back on inside the container.
+async function lspOffOutsideContainers() {
+  await vscode.workspace
+    .getConfiguration()
+    .update(LSP_SETTING, 'never', vscode.ConfigurationTarget.Global);
+  vscode.window.showInformationMessage(
+    'Clojure AI: clojure-lsp is off outside containers. Reload the window to stop the running server; inside the dev container it stays on.'
+  );
+}
+
+// Offers, once, to turn clojure-lsp off when this machine has no Clojure CLI
+// and the project is meant to run in a dev container. Never changes the
+// setting without the user's click.
+async function maybeOfferLspOff() {
+  if (vscode.env.remoteName || extContext.globalState.get(LSP_OFFER_KEY)) {
+    return;
+  }
+  const root = singleRoot();
+  if (!hasDevcontainerConfig(root)) {
+    return;
+  }
+  const current = vscode.workspace.getConfiguration().inspect(LSP_SETTING);
+  if (current && current.globalValue === 'never') {
+    return;
+  }
+  if (await commandExists('clojure')) {
+    return;
+  }
+  const choice = await vscode.window.showInformationMessage(
+    "Clojure AI: Clojure isn't installed on this machine, only in the dev container, so Calva's language server fails here. Turn it off outside containers? It stays on inside the container.",
+    'Turn off here',
+    'Not now',
+    "Don't ask again"
+  );
+  if (choice === 'Turn off here') {
+    await lspOffOutsideContainers();
+    await extContext.globalState.update(LSP_OFFER_KEY, true);
+  } else if (choice === "Don't ask again") {
+    await extContext.globalState.update(LSP_OFFER_KEY, true);
   }
 }
 
@@ -489,6 +587,15 @@ async function getStatus() {
     label: 'Project initialized',
     hint: exists('AGENTS.md') ? '' : 'Use Initialize project.',
   });
+  const projVersion = projectVersion(root);
+  const upToDate = projVersion === PACK.version;
+  if (exists('AGENTS.md')) {
+    checks.push({
+      ok: upToDate,
+      label: upToDate ? `Project files ${PACK.version}` : `Project files ${projVersion || 'unknown'}`,
+      hint: upToDate ? '' : `Pack is ${PACK.version}. Use Update project files (terminal: be-update).`,
+    });
+  }
   // A REPL may run in the root or in any registered sub-folder target.
   let targets = [];
   try {
@@ -514,12 +621,14 @@ async function getStatus() {
   }
 
   return {
+    version: `${PACK_ID} ${PACK.version}`,
     agent,
     checks,
     geminiKeySet,
     claudeInstalled,
     inContainer: container,
     initialized: exists('AGENTS.md'),
+    outdated: exists('AGENTS.md') && !upToDate,
   };
 }
 
@@ -541,6 +650,9 @@ function activate(context) {
     'clojureAiPack.openAgent': openAgent,
     'clojureAiPack.reopenInContainer': reopenInContainer,
     'clojureAiPack.addReplTarget': addReplTarget,
+    'clojureAiPack.lspOffOutsideContainers': lspOffOutsideContainers,
+    'clojureAiPack.showVersion': showVersion,
+    'clojureAiPack.updateProject': updateProject,
     'clojureAiPack.removeReplTarget': removeReplTarget,
     'clojureAiPack.rebuildContainer': rebuildContainer,
     'clojureAiPack.selectAgent': selectAgent,
@@ -559,6 +671,11 @@ function activate(context) {
   for (const [id, fn] of Object.entries(commands)) {
     context.subscriptions.push(vscode.commands.registerCommand(id, fn));
   }
+  // Checked shortly after start so it never delays activation.
+  setTimeout(() => {
+    maybeOfferLspOff().catch(() => {});
+  }, 3000);
+
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('clojureAiPack') && panel) {

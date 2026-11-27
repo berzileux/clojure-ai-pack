@@ -50,7 +50,21 @@ Both agents get the same setup: `AGENTS.md` as instructions, clojure-mcp as a li
 | Start REPL (Calva Jack-In) | Starts and connects the REPL |
 | Copy Namespace Context for Agent | Copies file path, `ns` form and selection, ready to paste into an agent. Also on the editor right-click menu. |
 | Install Claude Code Extension | Installs the configured agent extension |
+| Update Project Files to This Pack Version | See [Updating a project](#updating-a-project-to-a-new-pack-version). In the container terminal: `be-update` |
+| Show Version | `berzileux.clojure-ai-pack <version>`, and the version this project was initialized with. In the container terminal: `be-version` |
 | Check Toolchain | Reports java, clojure, bb, clj-kondo, clojure-mcp, the paren-repair hook and the Claude CLI |
+
+## Updating a project to a new pack version
+
+Install the new `.vsix`, then run **Update project files** (sidebar, shown first when the project is older than the pack) or `be-update` in the container terminal, from any folder.
+
+| Kind of file | Examples | What happens |
+|---|---|---|
+| Pack scripts | `.devcontainer/post-create.sh`, `doctor.sh`, `.clojure-ai/repl-target.js`, hook scripts, `.clojure-ai/version` | Replaced with the new version |
+| Config you may have edited | `devcontainer.json`, `bb.edn`, `deps.edn`, `.vscode/settings.json`, `AGENTS.md`, `.mcp.json`, … | Added if missing; if yours differs, the new version is written beside it as `<file>.new` to merge by hand. Yours is never overwritten |
+| Your code | `src/`, `test/`, `dev/`, `specs/` | Never touched, not even to restore a deleted file |
+
+After an update that changes dev container scripts, rebuild the container or run `bash .devcontainer/post-create.sh`. Delete each `.new` file once merged.
 
 ## REPL targets for sub-folder projects
 
@@ -59,11 +73,16 @@ A repository can hold more than one Clojure project, for example a web app in `a
 | Where | Add | Remove | List |
 |---|---|---|---|
 | Sidebar | **Add REPL target** (picks from sub-folders that have a `deps.edn`) | **Remove REPL target** | |
+| Terminal, any folder (dev container) | `cd app && add-debug`, or `add-debug app` from the root | `remove-debug` (same rules) | `list-debug` |
 | Terminal, from the project root | `bb add-debug app` | `bb remove-debug app` | `bb list-debug` |
 
 Each target is a Calva connect sequence in `.vscode/settings.json` with `autoSelectForJackIn`, so **Start REPL picks the target closest to the file you have open**: open a file under `app/` and it starts the `app` REPL; open one in the root and it starts the root REPL. If the sub-project's `deps.edn` has a `:dev` alias, it is preselected.
 
-Both entry points use the same script, `.clojure-ai/repl-target.js`. It never overwrites a `settings.json` that has comments or invalid JSON. The bb tasks run from the project root because Babashka reads the `bb.edn` in the current folder, and a sub-project such as `app/` usually has its own.
+All entry points use the same script, `.clojure-ai/repl-target.js`. It never overwrites a `settings.json` that has comments or invalid JSON.
+
+Why two terminal forms: Babashka reads only the `bb.edn` in the current folder, so inside `app/` (which usually has its own `bb.edn`) `bb add-debug` cannot find the root's task. The dev container therefore installs plain `add-debug`, `remove-debug` and `list-debug` commands that find the project root by walking up, and take a folder relative to where you are.
+
+**On Windows outside the container,** Calva may warn "LSP classpath lookup failed … Cannot run program clojure", because the Clojure CLI exists only in the container. It is harmless. The pack offers once to turn clojure-lsp off outside containers (it sets `"calva.enableClojureLspOnStart": "never"` in your user settings, only if you click **Turn off here**; also the command **Turn Off Clojure-LSP Outside Containers**). The project's `devcontainer.json` turns it back on inside the container.
 
 ## Add MCP Server: databases and GitHub
 
@@ -149,7 +168,7 @@ Each layer catches mistakes the cheaper ones miss.
 2. In VS Code: Extensions view, `...` menu, **Install from VSIX...**. Or on the command line:
 
    ```
-   code --install-extension clojure-ai-pack-0.5.0.vsix
+   code --install-extension clojure-ai-pack-0.5.4.vsix
    ```
 
 The listed extensions install automatically from your editor's marketplace.

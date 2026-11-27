@@ -13,7 +13,7 @@ function tmpDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'cap-'));
 }
 
-const vars = { 'project-name': 'my-app', 'ns-root': 'my-app', 'ns-path': 'my_app' };
+const vars = { 'project-name': 'my-app', 'ns-root': 'my-app', 'ns-path': 'my_app', 'pack-version': '9.9.9' };
 
 test('targetName maps leading underscore to dot', () => {
   assert.strictEqual(targetName('_claude'), '.claude');
@@ -125,4 +125,10 @@ test('Calva jack-in uses an alias without :main-opts', () => {
   const devAlias = deps.slice(deps.indexOf(':dev {'), deps.indexOf(';; clojure -X:test'));
   assert.ok(devAlias.includes(':extra-paths ["dev" "test"]'));
   assert.ok(!devAlias.includes(':main-opts'), ':dev must not run a main');
+});
+
+test('Initialize records the pack version', () => {
+  const dest = tmpDir();
+  copyTree(path.join(TEMPLATES, 'project'), dest, vars);
+  assert.strictEqual(fs.readFileSync(path.join(dest, '.clojure-ai', 'version'), 'utf8'), '9.9.9\n');
 });

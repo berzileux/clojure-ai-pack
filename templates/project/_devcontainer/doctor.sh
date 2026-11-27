@@ -23,6 +23,7 @@ check() {
 }
 
 echo "Clojure AI toolchain"
+command -v be-version >/dev/null 2>&1 && be-version | head -n 1 | sed 's/^/  /' 
 check "java"                           required java -version
 check "clojure"                        required clojure --version
 check "bb (babashka)"                  required bb --version

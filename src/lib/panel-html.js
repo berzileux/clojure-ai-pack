@@ -58,6 +58,13 @@ function render(status, cspSource) {
   if (!status.initialized) {
     actions = [['initProject', 'Initialize project'], ['doctor', 'Check toolchain']];
     primary = 'initProject';
+  } else if (status.outdated) {
+    // An older template: updating comes before anything else.
+    const rest = ACTIONS.filter(([id]) => id !== 'initProject');
+    actions = status.inContainer
+      ? [['updateProject', 'Update project files'], ...rest, ['rebuildContainer', 'Rebuild container']]
+      : [['updateProject', 'Update project files'], ['reopenInContainer', 'Reopen in container'], ...rest];
+    primary = 'updateProject';
   } else if (status.inContainer) {
     actions = [...ACTIONS.filter(([id]) => id !== 'initProject'), ['rebuildContainer', 'Rebuild container']];
     primary = 'openAgent';
@@ -95,6 +102,7 @@ function render(status, cspSource) {
   .ok .mark { color: var(--vscode-testing-iconPassed); }
   .bad .mark { color: var(--vscode-testing-iconFailed); }
   .hint { font-size: 11px; opacity: .7; margin-left: 56px; }
+  .version { font-size: 11px; opacity: .55; margin-top: 18px; }
   button { display: block; width: 100%; margin: 4px 0; padding: 5px; border: none; cursor: pointer;
            color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
   button.primary { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
@@ -109,6 +117,7 @@ function render(status, cspSource) {
   <ul>${rows}</ul>
   <h3>Actions</h3>
   ${buttons}
+  ${status.version ? `<div class="version">${escapeHtml(status.version)}</div>` : ''}
 <script nonce="${nonce}">
   const vscode = acquireVsCodeApi();
   document.querySelectorAll('input[name=agent]').forEach((el) =>

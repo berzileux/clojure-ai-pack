@@ -94,3 +94,17 @@ test('after Initialize, the Initialize button is gone', () => {
     assert.ok(!html.includes('data-cmd="initProject"'));
   }
 });
+
+test('render shows the version footer', () => {
+  const html = render({ ...baseStatus, version: 'berzileux.clojure-ai-pack 1.2.3' }, 'x');
+  assert.match(html, /<div class="version">berzileux\.clojure-ai-pack 1\.2\.3<\/div>/);
+});
+
+test('an outdated project leads with Update project files', () => {
+  for (const inContainer of [true, false]) {
+    const html = render({ ...baseStatus, agent: 'claude', initialized: true, outdated: true, inContainer }, 'x');
+    assert.match(html, /data-cmd="updateProject" class="primary">Update project files/);
+  }
+  const current = render({ ...baseStatus, agent: 'claude', initialized: true, outdated: false, inContainer: true }, 'x');
+  assert.ok(!current.includes('updateProject'));
+});

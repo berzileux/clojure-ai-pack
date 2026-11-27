@@ -65,5 +65,6 @@ If a database or GitHub MCP server is configured:
 | `bb lint` | clj-kondo: syntax, undefined vars, wrong arity |
 | `bb fmt` / `bb fmt-check` | Format files / fail if any file is unformatted |
 | `bb kondo-init` | Teach clj-kondo the libraries on the classpath. Run after changing `deps.edn`. |
-| `bb add-debug <folder>` / `bb remove-debug <folder>` / `bb list-debug` | Register sub-folder projects (their own `deps.edn`) as REPL/debug targets |
+| `add-debug` / `remove-debug` / `list-debug` (any folder), or `bb add-debug <folder>` (root) | Register sub-folder projects (their own `deps.edn`) as REPL/debug targets |
+| `be-version` / `be-update` | Show the pack version / bring project files up to the installed pack version |
 | `bb doctor` | Check the toolchain |

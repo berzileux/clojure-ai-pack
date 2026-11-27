@@ -108,6 +108,88 @@ if ! have gemini; then
   npm install -g @google/gemini-cli
 fi
 
+step "REPL target commands (add-debug, remove-debug, list-debug)"
+# Plain commands, so they work from inside a sub-project such as app/, where
+# Babashka would read app/bb.edn and not find the root's tasks. Each walks up
+# to the folder holding .clojure-ai/repl-target.js. A folder argument is taken
+# relative to the current folder; without one, the current folder is used.
+for action in add remove list; do
+  cat > "$BIN/$action-debug" <<WRAPPER
+#!/usr/bin/env bash
+set -euo pipefail
+root="\$PWD"
+while [ "\$root" != "/" ] && [ ! -f "\$root/.clojure-ai/repl-target.js" ]; do
+  root="\$(dirname "\$root")"
+done
+if [ ! -f "\$root/.clojure-ai/repl-target.js" ]; then
+  echo "$action-debug: no .clojure-ai/repl-target.js in \$PWD or above. Run it inside a project set up by the Clojure AI Pack." >&2
+  exit 1
+fi
+here="\${PWD#"\$root"}"
+here="\${here#/}"
+if [ "$action" = "list" ]; then
+  cd "\$root" && exec node .clojure-ai/repl-target.js list
+fi
+target="\${1:-}"
+if [ -n "\$here" ]; then
+  target="\$here\${target:+/\$target}"
+fi
+cd "\$root" && exec node .clojure-ai/repl-target.js $action "\$target"
+WRAPPER
+  chmod +x "$BIN/$action-debug"
+done
+
+step "be-version command"
+cat > "$BIN/be-version" <<'WRAPPER'
+#!/usr/bin/env bash
+# Prints the Clojure AI Pack version installed in this container and the
+# version this project was initialized with.
+set -uo pipefail
+id="berzileux.clojure-ai-pack"
+ext=""
+for dir in "$HOME/.vscode-server/extensions" "$HOME/.vscode-server-insiders/extensions" "$HOME/.vscode/extensions"; do
+  found="$(ls -d "$dir/$id"-* 2>/dev/null | sed "s|.*/$id-||" | sort -V | tail -n 1)"
+  if [ -n "$found" ]; then ext="$found"; break; fi
+done
+root="$PWD"
+while [ "$root" != "/" ] && [ ! -d "$root/.clojure-ai" ]; do root="$(dirname "$root")"; done
+proj=""
+if [ -f "$root/.clojure-ai/version" ]; then proj="$(tr -d '[:space:]' < "$root/.clojure-ai/version")"; fi
+echo "$id ${ext:-not installed in this container}"
+echo "  extension: ${ext:-not installed here (Install from VSIX inside the container)}"
+echo "  project:   ${proj:-unknown (initialized before version tracking, or not a pack project)}"
+if [ -n "$ext" ] && [ -n "$proj" ] && [ "$ext" != "$proj" ]; then
+  echo "  The project was created with $proj. Run Initialize again to add files new since then."
+fi
+WRAPPER
+chmod +x "$BIN/be-version"
+
+step "be-update command"
+cat > "$BIN/be-update" <<'WRAPPER'
+#!/usr/bin/env bash
+# Brings this project up to the Clojure AI Pack version installed in this
+# container: adds new files, updates pack scripts, and writes <file>.new
+# beside config files you may have edited. Never touches src, test, dev, specs.
+set -euo pipefail
+id="berzileux.clojure-ai-pack"
+ext=""
+for dir in "$HOME/.vscode-server/extensions" "$HOME/.vscode-server-insiders/extensions" "$HOME/.vscode/extensions"; do
+  # "|| true": no match is a normal outcome, not a reason for set -e to exit.
+  found="$(ls -d "$dir/$id"-* 2>/dev/null | sort -V | tail -n 1 || true)"
+  if [ -n "$found" ]; then ext="$found"; break; fi
+done
+if [ -z "$ext" ] || [ ! -f "$ext/src/update-cli.js" ]; then
+  echo "be-update: the Clojure AI Pack (0.5.4 or later) is not installed in this container. Install the .vsix here first." >&2
+  exit 1
+fi
+root="$PWD"
+while [ "$root" != "/" ] && [ ! -d "$root/.clojure-ai" ] && [ ! -f "$root/AGENTS.md" ]; do
+  root="$(dirname "$root")"
+done
+exec node "$ext/src/update-cli.js" "$root"
+WRAPPER
+chmod +x "$BIN/be-update"
+
 step "Warm the dependency cache"
 clojure -P -M:test:nrepl
 
