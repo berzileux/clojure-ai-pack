@@ -36,10 +36,10 @@
 
 (defspec totals-preserve-the-grand-total 200
   (prop/for-all [donations (mg/generator core/Donations)]
-    (= (reduce + 0 (map :donation/amount donations))
-       (reduce + 0 (vals (core/summarize-donations donations))))))
+                (= (reduce + 0 (map :donation/amount donations))
+                   (reduce + 0 (vals (core/summarize-donations donations))))))
 
 (defspec one-entry-per-donor 200
   (prop/for-all [donations (mg/generator core/Donations)]
-    (= (set (map :donor/id donations))
-       (set (keys (core/summarize-donations donations))))))
+                (= (set (map :donor/id donations))
+                   (set (keys (core/summarize-donations donations))))))

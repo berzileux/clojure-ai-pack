@@ -41,5 +41,4 @@
   (exists? 'clojure.string/blank?)
   (check-symbols '[clojure.string/join clojure.string/joinn])
   (signature 'clojure.core/reduce-kv)
-  (repl/doc reduce-kv)
-  )
+  (repl/doc reduce-kv))
