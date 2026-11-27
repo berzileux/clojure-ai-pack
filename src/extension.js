@@ -8,7 +8,8 @@ const { copyTree, toSlug } = require('./lib/scaffold');
 const { buildContext } = require('./lib/ns-context');
 const { AGENTS, pickClaudeCommand, geminiCommand, normalizeAgent } = require('./lib/agents');
 const { AgentPanel } = require('./panel');
-// The same module the project's bb add-debug / remove-debug tasks run.
+// The same module the project's be-add-debug / be-remove-debug commands and
+// bb add-debug / remove-debug tasks run.
 const replTarget = require('../templates/project/_clojure-ai/repl-target');
 const { updateProject: runUpdate } = require('./lib/update');
 const { makeAddMcpServer, makeRemoveMcpServer, configuredServers } = require('./mcp-commands');

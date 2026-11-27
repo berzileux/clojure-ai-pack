@@ -35,6 +35,7 @@ check "claude (Claude Code CLI)"       optional claude --version
 check "gemini (Gemini CLI)"            optional gemini --version
 check "npx (MCP Toolbox databases)"    optional npx --version
 check "github-mcp-server"              optional bash -c "command -v github-mcp-server"
+check "be- commands"                   optional bash -c "command -v be-help be-update be-version be-add-debug be-remove-debug be-list-debug >/dev/null && echo be-help be-update be-version be-add-debug be-remove-debug be-list-debug"
 
 if [ "$missing" -ne 0 ]; then
   echo "Some required tools are missing. Run .devcontainer/post-create.sh or install them manually."

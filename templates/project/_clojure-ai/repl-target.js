@@ -8,7 +8,9 @@
 //   node .clojure-ai/repl-target.js remove <folder>
 //   node .clojure-ai/repl-target.js list
 //
-// Run from the project root (bb add-debug / remove-debug / list-debug do).
+// Run from the project root. The be-add-debug / be-remove-debug /
+// be-list-debug commands and the bb add-debug / remove-debug / list-debug
+// tasks do that for you.
 // The Clojure AI Pack sidebar uses the same functions, so both stay in step.
 // No dependencies beyond Node.
 

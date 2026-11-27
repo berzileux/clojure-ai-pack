@@ -45,7 +45,7 @@ test('update adds, replaces pack scripts, writes .new for edited config, never t
   assert.ok(fs.existsSync(p('.clojure-ai/repl-target.js')));
 
   assert.ok(summary.replaced.includes('.devcontainer/post-create.sh'));
-  assert.match(fs.readFileSync(p('.devcontainer/post-create.sh'), 'utf8'), /add-debug/);
+  assert.match(fs.readFileSync(p('.devcontainer/post-create.sh'), 'utf8'), /be-add-debug/);
   assert.ok(fs.statSync(p('.devcontainer/post-create.sh')).mode & 0o100, 'stays executable');
 
   assert.ok(summary.newCopies.includes('bb.edn'));

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.6
+
+- `be-help` lists every `be-` command in a table, marks any not installed yet, and points to the `bb` project tasks. `be-help <command>` explains one command.
+
+## 0.5.5
+
+- Container commands follow one naming standard, `be-<command>`: `add-debug`, `remove-debug` and `list-debug` are now `be-add-debug`, `be-remove-debug` and `be-list-debug`, next to `be-version` and `be-update`. `post-create.sh` removes the old names. The `bb add-debug` / `remove-debug` / `list-debug` tasks are unchanged.
+- `bb doctor` reports whether the `be-` commands are installed.
+
 ## 0.5.4
 
 - Update Project Files (sidebar, shown first when a project is older than the pack; command palette; `be-update` in the container terminal from any folder). Adds new template files, replaces pack scripts, and writes `<file>.new` beside config you may have edited. Never touches `src`, `test`, `dev` or `specs`.

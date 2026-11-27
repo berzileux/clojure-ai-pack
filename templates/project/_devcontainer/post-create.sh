@@ -108,13 +108,15 @@ if ! have gemini; then
   npm install -g @google/gemini-cli
 fi
 
-step "REPL target commands (add-debug, remove-debug, list-debug)"
+step "REPL target commands (be-add-debug, be-remove-debug, be-list-debug)"
 # Plain commands, so they work from inside a sub-project such as app/, where
 # Babashka would read app/bb.edn and not find the root's tasks. Each walks up
 # to the folder holding .clojure-ai/repl-target.js. A folder argument is taken
 # relative to the current folder; without one, the current folder is used.
 for action in add remove list; do
-  cat > "$BIN/$action-debug" <<WRAPPER
+  # Names before 0.5.5, without the be- prefix.
+  rm -f "$BIN/$action-debug"
+  cat > "$BIN/be-$action-debug" <<WRAPPER
 #!/usr/bin/env bash
 set -euo pipefail
 root="\$PWD"
@@ -122,7 +124,7 @@ while [ "\$root" != "/" ] && [ ! -f "\$root/.clojure-ai/repl-target.js" ]; do
   root="\$(dirname "\$root")"
 done
 if [ ! -f "\$root/.clojure-ai/repl-target.js" ]; then
-  echo "$action-debug: no .clojure-ai/repl-target.js in \$PWD or above. Run it inside a project set up by the Clojure AI Pack." >&2
+  echo "be-$action-debug: no .clojure-ai/repl-target.js in \$PWD or above. Run it inside a project set up by the Clojure AI Pack." >&2
   exit 1
 fi
 here="\${PWD#"\$root"}"
@@ -136,7 +138,7 @@ if [ -n "\$here" ]; then
 fi
 cd "\$root" && exec node .clojure-ai/repl-target.js $action "\$target"
 WRAPPER
-  chmod +x "$BIN/$action-debug"
+  chmod +x "$BIN/be-$action-debug"
 done
 
 step "be-version command"
@@ -189,6 +191,105 @@ done
 exec node "$ext/src/update-cli.js" "$root"
 WRAPPER
 chmod +x "$BIN/be-update"
+
+step "be-help command"
+cat > "$BIN/be-help" <<'WRAPPER'
+#!/usr/bin/env bash
+# Lists the Clojure AI Pack's be- commands, or explains one: be-help <command>
+set -uo pipefail
+
+detail() {
+  case "$1" in
+    be-help)
+      cat <<'TXT'
+be-help [command]
+  Without an argument, lists every be- command. With one, explains it.
+TXT
+      ;;
+    be-version)
+      cat <<'TXT'
+be-version
+  Prints berzileux.clojure-ai-pack <version>, then:
+    extension  the pack version installed in this container
+    project    the version this project was initialized with
+  If they differ, run be-update.
+TXT
+      ;;
+    be-update)
+      cat <<'TXT'
+be-update
+  Brings this project up to the pack version installed in this container.
+  Runs from any folder; finds the project root itself.
+    pack scripts (post-create.sh, doctor.sh, repl-target.js, hooks)  replaced
+    config you may have edited (bb.edn, deps.edn, devcontainer.json,
+      .vscode/settings.json, AGENTS.md, ...)  kept; new version written as <file>.new
+    your code (src, test, dev, specs)  never touched
+  Afterwards: bash .devcontainer/post-create.sh (or Rebuild container) if the
+  dev container scripts changed, and merge or delete any .new files.
+TXT
+      ;;
+    be-add-debug)
+      cat <<'TXT'
+be-add-debug [folder]
+  Registers a sub-folder project (one with its own deps.edn) as a REPL/debug
+  target, so Start REPL and the debugger use it when a file under it is open.
+    cd app && be-add-debug      registers app
+    be-add-debug app            the same, from the project root
+  Adds a Calva connect sequence to .vscode/settings.json. Refuses to rewrite a
+  settings.json with comments or invalid JSON.
+TXT
+      ;;
+    be-remove-debug)
+      cat <<'TXT'
+be-remove-debug [folder]
+  Unregisters a REPL/debug target. Same folder rules as be-add-debug.
+TXT
+      ;;
+    be-list-debug)
+      cat <<'TXT'
+be-list-debug
+  Lists registered REPL/debug targets, and sub-folder projects with a
+  deps.edn that are not registered yet.
+TXT
+      ;;
+    *)
+      echo "be-help: no command named $1. Run be-help for the list." >&2
+      return 1
+      ;;
+  esac
+}
+
+if [ $# -gt 0 ]; then
+  detail "$1"
+  exit $?
+fi
+
+version="$(command -v be-version >/dev/null 2>&1 && be-version | head -n 1)"
+echo "Clojure AI Pack commands${version:+ ($version)}"
+echo
+missing=0
+row() {
+  local mark=" "
+  if ! command -v "$1" >/dev/null 2>&1; then mark="!"; missing=1; fi
+  printf ' %s %-17s %-50s %s\n' "$mark" "$1" "$2" "$3"
+}
+printf '   %-17s %-50s %s\n' "COMMAND" "WHAT IT DOES" "EXAMPLE"
+printf '   %-17s %-50s %s\n' "-------" "------------" "-------"
+row be-help         "This list; be-help <command> for details"        "be-help be-update"
+row be-version      "Pack version here, and the project's version"     "be-version"
+row be-update       "Bring project files up to the installed pack"     "be-update"
+row be-add-debug    "Register a sub-folder project as a REPL target"   "cd app && be-add-debug"
+row be-remove-debug "Unregister a REPL target"                          "cd app && be-remove-debug"
+row be-list-debug   "List REPL targets and unregistered projects"      "be-list-debug"
+echo
+echo "Project tasks (from the project root): bb verify, bb test, bb lint, bb fmt,"
+echo "bb repl, bb kondo-init, bb doctor. Run 'bb tasks' for the full list."
+if [ "$missing" -eq 1 ]; then
+  echo
+  echo "! not installed in this container yet: run bash .devcontainer/post-create.sh"
+fi
+WRAPPER
+chmod +x "$BIN/be-help"
 
 step "Warm the dependency cache"
 clojure -P -M:test:nrepl

@@ -73,14 +73,16 @@ A repository can hold more than one Clojure project, for example a web app in `a
 | Where | Add | Remove | List |
 |---|---|---|---|
 | Sidebar | **Add REPL target** (picks from sub-folders that have a `deps.edn`) | **Remove REPL target** | |
-| Terminal, any folder (dev container) | `cd app && add-debug`, or `add-debug app` from the root | `remove-debug` (same rules) | `list-debug` |
+| Terminal, any folder (dev container) | `cd app && be-add-debug`, or `be-add-debug app` from the root | `be-remove-debug` (same rules) | `be-list-debug` |
 | Terminal, from the project root | `bb add-debug app` | `bb remove-debug app` | `bb list-debug` |
 
 Each target is a Calva connect sequence in `.vscode/settings.json` with `autoSelectForJackIn`, so **Start REPL picks the target closest to the file you have open**: open a file under `app/` and it starts the `app` REPL; open one in the root and it starts the root REPL. If the sub-project's `deps.edn` has a `:dev` alias, it is preselected.
 
 All entry points use the same script, `.clojure-ai/repl-target.js`. It never overwrites a `settings.json` that has comments or invalid JSON.
 
-Why two terminal forms: Babashka reads only the `bb.edn` in the current folder, so inside `app/` (which usually has its own `bb.edn`) `bb add-debug` cannot find the root's task. The dev container therefore installs plain `add-debug`, `remove-debug` and `list-debug` commands that find the project root by walking up, and take a folder relative to where you are.
+Why two terminal forms: Babashka reads only the `bb.edn` in the current folder, so inside `app/` (which usually has its own `bb.edn`) `bb add-debug` cannot find the root's task. The dev container therefore installs `be-add-debug`, `be-remove-debug` and `be-list-debug` commands that find the project root by walking up, and take a folder relative to where you are.
+
+All commands the pack installs in the container start with `be-`: `be-help`, `be-add-debug`, `be-remove-debug`, `be-list-debug`, `be-version`, `be-update`. Run `be-help` for a table of them, or `be-help <command>` for details. Tasks in `bb.edn` keep plain names (`bb add-debug`), since they already live under `bb`.
 
 **On Windows outside the container,** Calva may warn "LSP classpath lookup failed … Cannot run program clojure", because the Clojure CLI exists only in the container. It is harmless. The pack offers once to turn clojure-lsp off outside containers (it sets `"calva.enableClojureLspOnStart": "never"` in your user settings, only if you click **Turn off here**; also the command **Turn Off Clojure-LSP Outside Containers**). The project's `devcontainer.json` turns it back on inside the container.
 
@@ -168,7 +170,7 @@ Each layer catches mistakes the cheaper ones miss.
 2. In VS Code: Extensions view, `...` menu, **Install from VSIX...**. Or on the command line:
 
    ```
-   code --install-extension clojure-ai-pack-0.5.4.vsix
+   code --install-extension clojure-ai-pack-0.5.6.vsix
    ```
 
 The listed extensions install automatically from your editor's marketplace.
