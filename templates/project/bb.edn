@@ -4,8 +4,11 @@
  {:requires ([clojure.string :as str]
              [cljfmt.tool :as fmt])
 
-  repl       {:doc  "Start a headless nREPL server; writes .nrepl-port"
-              :task (clojure "-M:nrepl")}
+  ;; Replaces bb's built-in `bb repl` (a Babashka REPL) on purpose: in this
+  ;; project `bb repl` starts the project's nREPL for Calva and agents.
+  repl       {:doc              "Start a headless nREPL server; writes .nrepl-port"
+              :override-builtin true
+              :task             (clojure "-M:nrepl")}
 
   kondo-init {:doc  "Teach clj-kondo every library on the classpath so it can flag made-up functions"
               :task (let [cp (-> (shell {:out :string} "clojure -Spath -M:test:nrepl") :out str/trim)]
