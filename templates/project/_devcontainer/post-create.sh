@@ -115,9 +115,13 @@ step "be- commands (.clojure-ai/bin on PATH)"
 # on PATH, once, and removes copies older versions installed in ~/.local/bin.
 proj="$(pwd)"
 chmod +x "$proj"/.clojure-ai/bin/be-* 2>/dev/null || true
+removed_old=0
 for old in add-debug remove-debug list-debug be-add-debug be-remove-debug be-list-debug \
            be-version be-update be-help; do
-  rm -f "$BIN/$old"
+  if [ -e "$BIN/$old" ]; then
+    rm -f "$BIN/$old"
+    removed_old=1
+  fi
 done
 path_line="export PATH=\"$proj/.clojure-ai/bin:\$PATH\""
 grep -qxF "$path_line" "$HOME/.bashrc" 2>/dev/null || echo "$path_line" >> "$HOME/.bashrc"
@@ -131,3 +135,9 @@ bb kondo-init
 
 step "Done"
 bash .devcontainer/doctor.sh
+if [ "$removed_old" -eq 1 ]; then
+  echo
+  echo "Open a new terminal to use the be- commands. Terminals opened before this"
+  echo "run still point at the old copies in ~/.local/bin, which were removed."
+  echo "(Or, in an open terminal: hash -r && source ~/.bashrc)"
+fi

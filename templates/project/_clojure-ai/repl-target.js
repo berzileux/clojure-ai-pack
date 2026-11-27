@@ -83,6 +83,7 @@ function targetSequence(segments, devAlias) {
     projectType: 'deps.edn',
     cljsType: 'none',
     autoSelectForJackIn: true,
+    autoSelectForConnect: true,
     projectRootPath: segments,
   };
   if (devAlias) {
@@ -94,8 +95,15 @@ function targetSequence(segments, devAlias) {
 function addTarget(settingsText, segments, devAlias) {
   const doc = parseSettings(settingsText);
   const seqs = sequences(doc);
-  if (seqs.some((s) => sameRoot(s, segments))) {
-    return { text: settingsText, changed: false };
+  const existing = seqs.find((s) => sameRoot(s, segments));
+  if (existing) {
+    // Targets added before 0.7.0 lack autoSelectForConnect, which be-debug and
+    // the sidebar's Debug rely on to connect without a menu.
+    if (existing.autoSelectForConnect === true) {
+      return { text: settingsText, changed: false };
+    }
+    existing.autoSelectForConnect = true;
+    return { text: JSON.stringify(doc, null, 2) + '\n', changed: true, upgraded: true };
   }
   doc[KEY] = [...seqs, targetSequence(segments, devAlias)];
   return { text: JSON.stringify(doc, null, 2) + '\n', changed: true };
@@ -171,6 +179,9 @@ function apply(root, action, folder) {
     }
     fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
     fs.writeFileSync(settingsPath, result.text);
+    if (result.upgraded) {
+      return `${rel} is already a REPL target; enabled automatic Calva connect for it.`;
+    }
     return `Added ${rel} as a REPL target. Open a file under ${rel}/ and use Start REPL; Calva picks the target closest to the open file.`;
   }
   if (action === 'remove') {
@@ -184,7 +195,18 @@ function apply(root, action, folder) {
   throw new Error(`unknown action: ${action}`);
 }
 
+// The connect sequence name for a project folder: "" or "." is the root.
+function sequenceName(settingsText, folder) {
+  const segments = folder && folder !== '.' ? toSegments(folder) : [];
+  const seq = sequences(parseSettings(settingsText)).find((s) => {
+    const p = Array.isArray(s.projectRootPath) ? s.projectRootPath.filter((x) => x !== '.') : [];
+    return p.length === segments.length && p.every((x, i) => x === segments[i]);
+  });
+  return seq ? seq.name : null;
+}
+
 module.exports = {
+  sequenceName,
   toSegments,
   addTarget,
   removeTarget,

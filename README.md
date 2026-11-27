@@ -84,11 +84,22 @@ All entry points use the same script, `.clojure-ai/repl-target.js`. It never ove
 
 Why two terminal forms: Babashka reads only the `bb.edn` in the current folder, so inside `app/` (which usually has its own `bb.edn`) `bb add-debug` cannot find the root's task. So the project carries `be-add-debug`, `be-remove-debug` and `be-list-debug` commands, which take a folder relative to where you are.
 
-All the pack's terminal commands start with `be-`: `be-help`, `be-add-debug`, `be-remove-debug`, `be-list-debug`, `be-version`, `be-update`. Run `be-help` for a table of them, or `be-help <command>` for details.
+All the pack's terminal commands start with `be-`: `be-help`, `be-debug`, `be-add-debug`, `be-remove-debug`, `be-list-debug`, `be-version`, `be-update`. Run `be-help` for a table of them, or `be-help <command>` for details.
 
 They live in the project, in `.clojure-ai/bin`, which the dev container puts on PATH. So `be-update` refreshes them in place and a changed command works at once, with no `post-create.sh` run and no new terminal. Run `post-create.sh` only when `be-update` says the dev container scripts changed. Tasks in `bb.edn` keep plain names (`bb add-debug`), since they already live under `bb`.
 
 **On Windows outside the container,** Calva may warn "LSP classpath lookup failed … Cannot run program clojure", because the Clojure CLI exists only in the container. It is harmless. The pack offers once to turn clojure-lsp off outside containers (it sets `"calva.enableClojureLspOnStart": "never"` in your user settings, only if you click **Turn off here**; also the command **Turn Off Clojure-LSP Outside Containers**). The project's `devcontainer.json` turns it back on inside the container.
+
+## Debugging a project
+
+**Debug** in the sidebar (or `be-debug` in the terminal) is the one-step way to step through running code:
+
+1. Pick the project (the root, or a sub-project such as `app/`).
+2. Its REPL starts in a terminal with nREPL and cider-nrepl, which Calva's debugger needs, using the project's `:dev` alias if it has one. Nothing has to be added to the project's `deps.edn`.
+3. If the project defines `user/go` (in its `dev/user.clj`), it runs, so the app is up. If it fails, for example because the port is taken, the REPL starts anyway.
+4. The sidebar waits for the REPL and connects Calva to it. From the terminal, run Calva: Connect to a Running REPL Server; REPL targets are set to auto-select on connect.
+
+Then put `#dbg` before a `defn`, evaluate it (Alt+Enter), and trigger it, for example by loading the page in the browser. Ctrl+C in the REPL terminal stops it. `BE_DEBUG_GO=0 be-debug` starts the REPL without running `user/go`.
 
 ## Add MCP Server: databases and GitHub
 
@@ -174,7 +185,7 @@ Each layer catches mistakes the cheaper ones miss.
 2. In VS Code: Extensions view, `...` menu, **Install from VSIX...**. Or on the command line:
 
    ```
-   code --install-extension clojure-ai-pack-0.6.0.vsix
+   code --install-extension clojure-ai-pack-0.7.0.vsix
    ```
 
 The listed extensions install automatically from your editor's marketplace.

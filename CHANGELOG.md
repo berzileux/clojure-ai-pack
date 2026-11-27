@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0
+
+- Debug, in one step: the sidebar's **Debug** (and `be-debug [folder]` in the terminal) starts a project's REPL with nREPL and cider-nrepl, so Calva's debugger works, using the project's `:dev` alias if it has one, and runs `user/go` if the project defines it, so the app is up. The sidebar then connects Calva automatically. Works for the root project and any sub-project such as `app/`, with nothing added to their `deps.edn`.
+- REPL targets now also set `autoSelectForConnect`, so Calva's Connect picks the right project without a menu. Targets added earlier get it the next time `be-add-debug` or `be-debug` runs on them.
+
+## 0.6.1
+
+- `post-create.sh` ends with a reminder to open a new terminal when it removed old `be-` copies from `~/.local/bin`, since terminals already open still point at them.
+- `be-update` marks every `be-` command executable after each run, so commands written from Windows (for example by the sidebar's Update project files) always run in the container. Its body is read in full before it runs, so replacing itself mid-update is safe.
+- The sidebar's Update project files, run on Windows, says to run `be-update` once in the container.
+
 ## 0.6.0
 
 - The `be-` commands moved from `~/.local/bin` (written by `post-create.sh`) into the project, in `.clojure-ai/bin`, which the dev container puts on PATH. `be-update` now refreshes them in place, so a changed or new command works at once; `post-create.sh` is needed only when `be-update` says the dev container scripts changed.

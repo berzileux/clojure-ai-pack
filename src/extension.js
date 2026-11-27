@@ -296,6 +296,10 @@ async function updateProject() {
   }
   const output = vscode.window.createOutputChannel('Clojure AI');
   summary.lines.forEach((l) => output.appendLine(l));
+  if (process.platform === 'win32' && !inDevContainer()) {
+    // chmod has no effect on Windows; be-update in the container sets the bits.
+    output.appendLine('Updated from Windows: inside the dev container, run be-update once so new be- commands are executable.');
+  }
   output.show(true);
   const merges = summary.newCopies.length;
   vscode.window.showInformationMessage(
@@ -352,6 +356,113 @@ async function maybeOfferLspOff() {
     await extContext.globalState.update(LSP_OFFER_KEY, true);
   } else if (choice === "Don't ask again") {
     await extContext.globalState.update(LSP_OFFER_KEY, true);
+  }
+}
+
+// Debug: start a project's REPL with be-debug and connect Calva to it
+
+const DEBUG_WAIT_MS = 300000;
+
+function waitForPortFile(file, since, timeoutMs) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const timer = setInterval(() => {
+      try {
+        const st = fs.statSync(file);
+        const port = fs.readFileSync(file, 'utf8').trim();
+        if (st.mtimeMs >= since && /^\d+$/.test(port)) {
+          clearInterval(timer);
+          resolve(port);
+          return;
+        }
+      } catch (_) {
+        // Not written yet.
+      }
+      if (Date.now() - started > timeoutMs) {
+        clearInterval(timer);
+        resolve(null);
+      }
+    }, 1000);
+  });
+}
+
+async function debugProject() {
+  if (!inDevContainer() && process.platform === 'win32') {
+    vscode.window.showWarningMessage('Clojure AI: Debug runs inside the dev container. Reopen in container first.');
+    return;
+  }
+  const root = await workspaceRoot();
+  if (!root) {
+    return;
+  }
+  let registered = [];
+  try {
+    registered = replTarget.listTargets(settingsText(root));
+  } catch (err) {
+    vscode.window.showErrorMessage(`Clojure AI: ${err.message}`);
+    return;
+  }
+  const choices = [
+    ...(fs.existsSync(path.join(root, 'deps.edn')) ? [{ label: '(project root)', folder: '' }] : []),
+    ...replTarget.findProjects(root).map((p) => ({
+      label: p,
+      description: registered.includes(p) ? 'REPL target' : 'will be registered',
+      folder: p,
+    })),
+  ];
+  if (choices.length === 0) {
+    vscode.window.showErrorMessage('Clojure AI: no deps.edn project found to debug.');
+    return;
+  }
+  const picked =
+    choices.length === 1
+      ? choices[0]
+      : await vscode.window.showQuickPick(choices, {
+          title: 'Clojure AI: Debug',
+          placeHolder: 'Which project? Its REPL starts with debugger support, and (user/go) if it has one.',
+        });
+  if (!picked) {
+    return;
+  }
+  const since = Date.now() - 1000;
+  const terminal = runInTerminal(`Clojure AI: debug ${picked.folder || 'root'}`, root, picked.folder ? `be-debug ${picked.folder}` : 'be-debug');
+  const portFile = path.join(root, picked.folder, '.nrepl-port');
+  const port = await vscode.window.withProgress(
+    {
+      location: vscode.ProgressLocation.Notification,
+      title: `Clojure AI: starting the ${picked.folder || 'root'} REPL (the first run downloads dependencies)`,
+      cancellable: true,
+    },
+    (_progress, cancel) =>
+      Promise.race([
+        waitForPortFile(portFile, since, DEBUG_WAIT_MS),
+        new Promise((resolve) => cancel.onCancellationRequested(() => resolve(null))),
+      ])
+  );
+  if (!port) {
+    vscode.window.showWarningMessage(
+      `Clojure AI: no REPL appeared for ${picked.folder || 'root'}. Check the terminal "${terminal.name}".`
+    );
+    return;
+  }
+  const name = replTarget.sequenceName(settingsText(root), picked.folder);
+  try {
+    await vscode.commands.executeCommand('calva.connect', {
+      host: 'localhost',
+      port,
+      ...(name ? { connectSequence: name } : {}),
+    });
+  } catch (err) {
+    vscode.window.showErrorMessage(
+      `Clojure AI: the REPL is on port ${port}, but connecting Calva failed: ${err.message}. Use Calva: Connect to a Running REPL Server.`
+    );
+    return;
+  }
+  vscode.window.showInformationMessage(
+    `Clojure AI: connected to the ${picked.folder || 'root'} REPL on port ${port}. Put #dbg before a defn and evaluate it (Alt+Enter) to step through it.`
+  );
+  if (panel) {
+    panel.refresh();
   }
 }
 
@@ -651,6 +762,7 @@ function activate(context) {
     'clojureAiPack.openAgent': openAgent,
     'clojureAiPack.reopenInContainer': reopenInContainer,
     'clojureAiPack.addReplTarget': addReplTarget,
+    'clojureAiPack.debug': debugProject,
     'clojureAiPack.lspOffOutsideContainers': lspOffOutsideContainers,
     'clojureAiPack.showVersion': showVersion,
     'clojureAiPack.updateProject': updateProject,

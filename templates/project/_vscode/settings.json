@@ -5,6 +5,7 @@
       "projectType": "deps.edn",
       "cljsType": "none",
       "autoSelectForJackIn": true,
+      "autoSelectForConnect": true,
       "projectRootPath": ["."],
       "menuSelections": {
         "cljAliases": ["dev"]

@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# be-debug [folder]: start a project's REPL with debugger support, and the app.
+#
+#   cd app && be-debug     debug the app/ project
+#   be-debug               at the root: debug the root project
+#
+# Runs the REPL in the foreground in this terminal (Ctrl+C stops it). It:
+#   - registers the folder as a REPL target if it is a sub-project
+#   - starts nREPL with cider-nrepl, which Calva's debugger needs, using the
+#     project's :dev alias if it has one (nothing to add to deps.edn)
+#   - runs (user/go) if the project defines it, to start the app; set
+#     BE_DEBUG_GO=0 to skip that
+#   - writes <folder>/.nrepl-port, so Calva's Connect finds the REPL
+# The sidebar's Debug button runs this and connects Calva for you.
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/be-lib.sh"
+be_here be-debug
+
+folder="$HERE${1:+${HERE:+/}$1}"
+dir="$ROOT${folder:+/$folder}"
+if [ ! -f "$dir/deps.edn" ]; then
+  echo "be-debug: ${folder:-the project root} has no deps.edn" >&2
+  exit 1
+fi
+if [ -n "$folder" ]; then
+  (cd "$ROOT" && node .clojure-ai/repl-target.js add "$folder")
+fi
+
+# Same nREPL and cider-nrepl versions Calva's jack-in uses.
+deps='{:deps {nrepl/nrepl {:mvn/version "1.5.1"} cider/cider-nrepl {:mvn/version "0.58.0"}}}'
+aliases=""
+if node -e 'process.exit(require(process.argv[1]).hasDevAlias(require("fs").readFileSync(process.argv[2],"utf8"))?0:1)' \
+     "$ROOT/.clojure-ai/repl-target.js" "$dir/deps.edn"; then
+  aliases=":dev"
+fi
+
+go_form='nil'
+if [ "${BE_DEBUG_GO:-1}" != "0" ]; then
+  # A failing (user/go), for example a port already in use, is reported and
+  # the REPL starts anyway, so it can be fixed from the REPL.
+  go_form='(when-let [go (resolve (quote user/go))] (println "be-debug: starting the app with (user/go)") (try (go) (catch Throwable e (println "be-debug: (user/go) failed:" (.getMessage e)) (println "be-debug: the REPL is still starting; fix it and call (user/go) from the REPL"))))'
+fi
+init="(try (require (quote user)) (catch java.io.FileNotFoundException _ nil)) $go_form"
+
+cd "$dir"
+rm -f .nrepl-port
+echo "be-debug: ${folder:-root} project, REPL with debugger support${aliases:+ (alias $aliases)}"
+echo "be-debug: connect Calva with the sidebar's Debug button, or Calva: Connect to a Running REPL Server"
+exec clojure -Sdeps "$deps" "-M$aliases" -e "$init" \
+  -m nrepl.cmdline --middleware "[cider.nrepl/cider-middleware]"

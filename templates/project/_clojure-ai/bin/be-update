@@ -2,12 +2,26 @@
 # be-update: bring this project's files up to the pack version installed here.
 # Pack scripts (including these be- commands) are replaced, config you may have
 # edited gets a <file>.new beside it, and src, test, dev, specs are never touched.
-set -euo pipefail
-source "$(dirname "$(readlink -f "$0")")/be-lib.sh"
-ext="$(be_extension_dir)"
-if [ -z "$ext" ] || [ ! -f "$ext/src/update-cli.js" ]; then
-  echo "be-update: the Clojure AI Pack is not installed in this container. Install the .vsix here first." >&2
-  exit 1
-fi
-# exec: this script may itself be replaced by the update.
-exec node "$ext/src/update-cli.js" "$ROOT"
+#
+# The whole body is one { ... } block, so bash reads all of it before running
+# any of it: the update may replace this very file while it runs.
+{
+  set -euo pipefail
+  source "$(dirname "$(readlink -f "$0")")/be-lib.sh"
+  ext="$(be_extension_dir)"
+  if [ -z "$ext" ] || [ ! -f "$ext/src/update-cli.js" ]; then
+    echo "be-update: the Clojure AI Pack is not installed in this container. Install the .vsix here first." >&2
+    exit 1
+  fi
+  status=0
+  node "$ext/src/update-cli.js" "$ROOT" || status=$?
+  # Files written from Windows (for example by the sidebar's Update project
+  # files) may arrive without the executable bit; set it on every command.
+  for cmd in "$ROOT"/.clojure-ai/bin/be-*; do
+    case "$cmd" in
+      */be-lib.sh) ;;
+      *) chmod +x "$cmd" 2>/dev/null || true ;;
+    esac
+  done
+  exit "$status"
+}

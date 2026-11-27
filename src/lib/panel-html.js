@@ -8,6 +8,7 @@ const { AGENTS, normalizeAgent } = require('./agents');
 const ACTIONS = [
   ['openAgent', 'Open agent'],
   ['startRepl', 'Start REPL'],
+  ['debug', 'Debug (REPL + app + connect)'],
   ['verify', 'Run bb verify'],
   ['initProject', 'Initialize project'],
   ['newSpec', 'New feature spec'],

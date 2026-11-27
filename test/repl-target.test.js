@@ -69,6 +69,7 @@ test('add keeps the root sequence, is idempotent, and remove reverses it', () =>
     projectType: 'deps.edn',
     cljsType: 'none',
     autoSelectForJackIn: true,
+    autoSelectForConnect: true,
     projectRootPath: ['app'],
   });
   assert.ok(settings(dir)['files.exclude'], 'other settings are kept');
@@ -126,4 +127,24 @@ test('the CLI that bb add-debug / remove-debug / list-debug run', () => {
   r = run('remove', 'app');
   assert.strictEqual(r.status, 0);
   assert.strictEqual(run('nope').status, 64);
+});
+
+test('targets added before 0.7.0 get autoSelectForConnect on the next add', () => {
+  const dir = project();
+  const file = path.join(dir, '.vscode', 'settings.json');
+  const doc = settings(dir);
+  doc['calva.replConnectSequences'].push({ name: 'app (deps.edn)', projectType: 'deps.edn', autoSelectForJackIn: true, projectRootPath: ['app'] });
+  fs.writeFileSync(file, JSON.stringify(doc, null, 2));
+  assert.match(rt.apply(dir, 'add', 'app'), /enabled automatic Calva connect/);
+  assert.strictEqual(settings(dir)['calva.replConnectSequences'][1].autoSelectForConnect, true);
+  assert.match(rt.apply(dir, 'add', 'app'), /already a REPL target\.$/);
+});
+
+test('sequenceName finds the root and sub-project sequences', () => {
+  const dir = project();
+  rt.apply(dir, 'add', 'app');
+  const text = fs.readFileSync(path.join(dir, '.vscode', 'settings.json'), 'utf8');
+  assert.strictEqual(rt.sequenceName(text, ''), 'demo (deps.edn)');
+  assert.strictEqual(rt.sequenceName(text, 'app'), 'app (deps.edn)');
+  assert.strictEqual(rt.sequenceName(text, 'services/api'), null);
 });
