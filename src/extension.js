@@ -395,6 +395,7 @@ async function connectDebugRepl(root, dir) {
       ...(name ? { connectSequence: name } : {}),
     });
   } catch (err) {
+    logDebug(`calva.connect failed: ${err.message}`);
     vscode.window.showErrorMessage(
       `Clojure AI: the ${label} REPL is on port ${port}, but connecting Calva failed: ${err.message}. Use Calva: Connect to a Running REPL Server.`
     );
@@ -403,6 +404,7 @@ async function connectDebugRepl(root, dir) {
     }
     return;
   }
+  logDebug(`calva.connect done: ${label}, port ${port}, sequence ${name || '(none)'}`);
   vscode.window.showInformationMessage(
     `Clojure AI: Calva connected to the ${label} REPL (port ${port}). Put #dbg before a defn and evaluate it (Alt+Enter) to step through it.`
   );
@@ -414,28 +416,48 @@ async function connectDebugRepl(root, dir) {
   }
 }
 
+let debugLog;
+function logDebug(line) {
+  if (!debugLog) {
+    debugLog = vscode.window.createOutputChannel('Clojure AI: Debug');
+  }
+  debugLog.appendLine(`${new Date().toISOString().slice(11, 19)} ${line}`);
+}
+
+// Two triggers, one check: a .nrepl-port watcher for speed, and a 2-second
+// poll of the marker folders in case the watcher misses the file (it can in
+// containers). readyMarkers + claim make sure each REPL is connected once.
+function checkDebugMarkers(reason) {
+  if (!config().get('autoConnectDebug', true)) {
+    return;
+  }
+  const root = singleRoot();
+  if (!root) {
+    return;
+  }
+  for (const m of debugMarker.readyMarkers(debugMarker.markerDirs(), Date.now(), logDebug)) {
+    if (debugMarker.claim(m.file)) {
+      logDebug(`${reason}: REPL ready in ${m.dir}, connecting Calva`);
+      connectDebugRepl(root, m.dir);
+    }
+  }
+}
+
 function watchDebugRepls(context) {
+  logDebug(`watching for be-debug markers in ${debugMarker.markerDirs().join(', ')}`);
   const watcher = vscode.workspace.createFileSystemWatcher('**/.nrepl-port');
-  const onPort = (uri) => {
-    if (!config().get('autoConnectDebug', true)) {
-      return;
-    }
-    const root = singleRoot();
-    const dir = path.dirname(uri.fsPath);
-    if (root && debugMarker.takeMarker(dir)) {
-      connectDebugRepl(root, dir);
-    }
-  };
   // Any REPL starting or stopping (Calva jack-in, be-debug, the agent) updates
-  // the sidebar's REPL row; before 0.7.2 it only updated when the panel reopened.
+  // the sidebar's REPL row.
   const refresh = () => panel && panel.refresh();
   watcher.onDidCreate((uri) => {
+    logDebug(`port file created: ${uri.fsPath}`);
     refresh();
-    onPort(uri);
+    checkDebugMarkers('watcher');
   });
-  watcher.onDidChange(onPort);
+  watcher.onDidChange(() => checkDebugMarkers('watcher'));
   watcher.onDidDelete(refresh);
-  context.subscriptions.push(watcher);
+  const timer = setInterval(() => checkDebugMarkers('poll'), 2000);
+  context.subscriptions.push(watcher, { dispose: () => clearInterval(timer) });
 }
 
 async function debugProject() {

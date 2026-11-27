@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.3
+
+- Auto-connect after `be-debug` no longer depends only on VS Code's file watcher, which can miss files in a container: the extension also checks for be-debug's request every 2 seconds, in both the extension's temp folder and `/tmp`, and connects once the project's `.nrepl-port` exists.
+- Every auto-connect step is logged to the **Clojure AI: Debug** output channel, so a failed connect says why.
+
 ## 0.7.2
 
 - Sidebar: the REPL row updates the moment a REPL starts or stops (Calva jack-in, Debug, `be-debug`, or the agent), instead of only when the panel is reopened.

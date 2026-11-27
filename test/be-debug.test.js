@@ -37,7 +37,7 @@ function run(env, cwd, ...args) {
   const r = spawnSync(path.join(env.root, '.clojure-ai', 'bin', 'be-debug'), args, {
     cwd,
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${env.bin}:${process.env.PATH}`, BE_DEBUG_RECORD: env.record },
+    env: { ...process.env, TMPDIR: fs.mkdtempSync(path.join(os.tmpdir(), 'bedm-')), PATH: `${env.bin}:${process.env.PATH}`, BE_DEBUG_RECORD: env.record },
   });
   const lines = fs.existsSync(env.record) ? fs.readFileSync(env.record, 'utf8').split('\n') : [];
   return { r, cwd: lines[0], argv: lines.slice(1, -1) };
