@@ -152,6 +152,21 @@
           "default": "",
           "pattern": "^[A-Za-z0-9._:-]{0,64}$",
           "description": "Model passed to Gemini CLI with -m. Leave empty for the CLI default."
+        },
+        "clojureAiPack.afterInitialize": {
+          "type": "string",
+          "enum": [
+            "reopen",
+            "ask",
+            "stay"
+          ],
+          "enumDescriptions": [
+            "Reopen the folder in the dev container straight away",
+            "Ask whether to reopen in the dev container",
+            "Stay on the local folder"
+          ],
+          "default": "reopen",
+          "description": "What Initialize Project does next when the folder is not already in a dev container."
         }
       }
     },

@@ -44,7 +44,8 @@ Both agents get the same setup: `AGENTS.md` as instructions, clojure-mcp as a li
 | Set / Remove Gemini API Key | Manages the key in secure storage |
 | Add MCP Server | Adds PostgreSQL, MySQL, SQL Server or GitHub for both agents |
 | Remove MCP Server | Removes one and deletes its local settings |
-| Initialize Agent-Ready Project | Writes the project template into the open folder. Never overwrites existing files; lists what it kept. |
+| Initialize Agent-Ready Project | Writes the project template into the open folder, never overwriting existing files, then reopens the folder in the dev container (setting `clojureAiPack.afterInitialize`: `reopen`, `ask` or `stay`). |
+| Reopen in Dev Container / Rebuild Dev Container | Also on the sidebar; offers to install Dev Containers if it is missing |
 | New Feature Spec | Creates `specs/<feature>/requirements.md`, `design.md`, `tasks.md` |
 | Start REPL (Calva Jack-In) | Starts and connects the REPL |
 | Copy Namespace Context for Agent | Copies file path, `ns` form and selection, ready to paste into an agent. Also on the editor right-click menu. |

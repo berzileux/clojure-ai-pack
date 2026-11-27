@@ -95,13 +95,21 @@ async function initProject() {
   const result = copyTree(path.join(TEMPLATES, 'project'), root, vars);
   report(`Initialized agent-ready project in ${root}`, result);
   if (!inDevContainer() && hasDevcontainerConfig(root)) {
-    const choice = await vscode.window.showInformationMessage(
-      'Clojure AI: project ready. Open it in the dev container now? The first build takes a few minutes.',
-      'Reopen in Container',
-      'Later'
-    );
-    if (choice === 'Reopen in Container') {
+    const mode = config().get('afterInitialize', 'reopen');
+    if (mode === 'reopen') {
+      vscode.window.showInformationMessage(
+        'Clojure AI: project ready. Opening it in the dev container; the first build takes a few minutes.'
+      );
       await reopenInContainer();
+    } else if (mode === 'ask') {
+      const choice = await vscode.window.showInformationMessage(
+        'Clojure AI: project ready. Open it in the dev container now? The first build takes a few minutes.',
+        'Reopen in Container',
+        'Later'
+      );
+      if (choice === 'Reopen in Container') {
+        await reopenInContainer();
+      }
     }
   }
 }
