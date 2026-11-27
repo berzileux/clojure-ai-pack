@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.3
+
+- Fix Start REPL: the Calva connect sequence used the `:test` alias, whose `:main-opts` ran the test runner and exited instead of starting a REPL. A new `:dev` alias (dev and test paths, no main) is used for jack-in.
+- Start REPL no longer asks for the project type or root: the connect sequence is auto-selected.
+
 ## 0.4.2
 
 - Sidebar: "Reopen in container" button (outside the container) and "Rebuild container" (inside), with a status row showing which one you are in. Offers to install Dev Containers if missing.

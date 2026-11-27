@@ -113,3 +113,16 @@ test('spec template renders the title', () => {
   const req = fs.readFileSync(path.join(dest, 'requirements.md'), 'utf8');
   assert.match(req, /^# Requirements: Donor import/);
 });
+
+test('Calva jack-in uses an alias without :main-opts', () => {
+  const dest = tmpDir();
+  copyTree(path.join(TEMPLATES, 'project'), dest, vars);
+  const settings = JSON.parse(fs.readFileSync(path.join(dest, '.vscode/settings.json'), 'utf8'));
+  const seq = settings['calva.replConnectSequences'][0];
+  assert.deepStrictEqual(seq.menuSelections.cljAliases, ['dev']);
+  assert.strictEqual(seq.autoSelectForJackIn, true);
+  const deps = fs.readFileSync(path.join(dest, 'deps.edn'), 'utf8');
+  const devAlias = deps.slice(deps.indexOf(':dev {'), deps.indexOf(';; clojure -X:test'));
+  assert.ok(devAlias.includes(':extra-paths ["dev" "test"]'));
+  assert.ok(!devAlias.includes(':main-opts'), ':dev must not run a main');
+});

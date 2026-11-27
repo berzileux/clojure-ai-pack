@@ -4,8 +4,10 @@
       "name": "{{project-name}} (deps.edn)",
       "projectType": "deps.edn",
       "cljsType": "none",
+      "autoSelectForJackIn": true,
+      "projectRootPath": ["."],
       "menuSelections": {
-        "cljAliases": ["test"]
+        "cljAliases": ["dev"]
       }
     }
   ],

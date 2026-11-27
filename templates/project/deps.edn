@@ -4,7 +4,12 @@
         metosin/malli       {:mvn/version "0.20.3"}}
 
  :aliases
- {;; clojure -X:test   (fresh JVM: example tests, property tests, instrumentation)
+ {;; Calva jack-in: dev helpers and tests on the classpath, no main.
+  ;; Calva adds its own nREPL main, so this alias must not set :main-opts.
+  :dev {:extra-paths ["dev" "test"]
+        :extra-deps {org.clojure/test.check {:mvn/version "1.1.3"}}}
+
+  ;; clojure -X:test   (fresh JVM: example tests, property tests, instrumentation)
   :test {:extra-paths ["test"]
          :extra-deps {org.clojure/test.check {:mvn/version "1.1.3"}
                       io.github.cognitect-labs/test-runner
