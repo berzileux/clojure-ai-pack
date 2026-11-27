@@ -30,5 +30,14 @@
               :depends [lint fmt-check test]
               :task    (println "verify: all checks passed")}
 
+  add-debug    {:doc  "Register a sub-folder project as a REPL/debug target: bb add-debug app"
+                :task (apply shell "node .clojure-ai/repl-target.js add" *command-line-args*)}
+
+  remove-debug {:doc  "Unregister a sub-folder REPL/debug target: bb remove-debug app"
+                :task (apply shell "node .clojure-ai/repl-target.js remove" *command-line-args*)}
+
+  list-debug   {:doc  "List REPL/debug targets and sub-folder projects not registered yet"
+                :task (shell "node .clojure-ai/repl-target.js list")}
+
   doctor     {:doc  "Check the toolchain"
               :task (shell "bash .devcontainer/doctor.sh")}}}

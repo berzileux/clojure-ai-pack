@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- REPL targets for sub-folder projects (for example `app/` with its own `deps.edn`): sidebar Add / Remove REPL target, and `bb add-debug <folder>`, `bb remove-debug <folder>`, `bb list-debug`. Each adds a Calva connect sequence so Start REPL and the debugger use the project closest to the open file.
+- Both use one script, `.clojure-ai/repl-target.js`, shipped by Initialize. It refuses to rewrite a `settings.json` with comments or invalid JSON.
+- The REPL status row recognises a REPL running in any registered target, for example "REPL running (app)".
+
 ## 0.4.4
 
 - Sidebar buttons follow the project's state. Before Initialize, only Initialize project (leading) and Check toolchain show. After it, Initialize is hidden; it stays in the Command Palette for restoring deleted files.

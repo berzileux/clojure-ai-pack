@@ -8,6 +8,8 @@ const { copyTree, toSlug } = require('./lib/scaffold');
 const { buildContext } = require('./lib/ns-context');
 const { AGENTS, pickClaudeCommand, geminiCommand, normalizeAgent } = require('./lib/agents');
 const { AgentPanel } = require('./panel');
+// The same module the project's bb add-debug / remove-debug tasks run.
+const replTarget = require('../templates/project/_clojure-ai/repl-target');
 const { makeAddMcpServer, makeRemoveMcpServer, configuredServers } = require('./mcp-commands');
 
 const TEMPLATES = path.join(__dirname, '..', 'templates');
@@ -179,6 +181,79 @@ async function copyNamespaceContext() {
   });
   await vscode.env.clipboard.writeText(context);
   vscode.window.showInformationMessage('Clojure AI: namespace context copied. Paste it into your agent.');
+}
+
+// REPL/debug targets for sub-folder projects
+
+function settingsText(root) {
+  const file = path.join(root, '.vscode', 'settings.json');
+  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+}
+
+async function addReplTarget() {
+  const root = await workspaceRoot();
+  if (!root) {
+    return;
+  }
+  let registered;
+  try {
+    registered = replTarget.listTargets(settingsText(root));
+  } catch (err) {
+    vscode.window.showErrorMessage(`Clojure AI: ${err.message}`);
+    return;
+  }
+  const candidates = replTarget.findProjects(root).filter((p) => !registered.includes(p));
+  if (candidates.length === 0) {
+    vscode.window.showInformationMessage(
+      'Clojure AI: no unregistered sub-folder with a deps.edn found (searched 3 levels deep).'
+    );
+    return;
+  }
+  const picked = await vscode.window.showQuickPick(candidates, {
+    title: 'Clojure AI: Add REPL target',
+    placeHolder: 'Which sub-folder project should Start REPL and the debugger use?',
+  });
+  if (!picked) {
+    return;
+  }
+  try {
+    vscode.window.showInformationMessage(`Clojure AI: ${replTarget.apply(root, 'add', picked)}`);
+  } catch (err) {
+    vscode.window.showErrorMessage(`Clojure AI: ${err.message}`);
+  }
+  if (panel) {
+    panel.refresh();
+  }
+}
+
+async function removeReplTarget() {
+  const root = await workspaceRoot();
+  if (!root) {
+    return;
+  }
+  let registered;
+  try {
+    registered = replTarget.listTargets(settingsText(root));
+  } catch (err) {
+    vscode.window.showErrorMessage(`Clojure AI: ${err.message}`);
+    return;
+  }
+  if (registered.length === 0) {
+    vscode.window.showInformationMessage('Clojure AI: no sub-folder REPL targets are registered.');
+    return;
+  }
+  const picked = await vscode.window.showQuickPick(registered, { title: 'Clojure AI: Remove REPL target' });
+  if (!picked) {
+    return;
+  }
+  try {
+    vscode.window.showInformationMessage(`Clojure AI: ${replTarget.apply(root, 'remove', picked)}`);
+  } catch (err) {
+    vscode.window.showErrorMessage(`Clojure AI: ${err.message}`);
+  }
+  if (panel) {
+    panel.refresh();
+  }
 }
 
 // Dev container commands
@@ -414,10 +489,18 @@ async function getStatus() {
     label: 'Project initialized',
     hint: exists('AGENTS.md') ? '' : 'Use Initialize project.',
   });
+  // A REPL may run in the root or in any registered sub-folder target.
+  let targets = [];
+  try {
+    targets = root ? replTarget.listTargets(settingsText(root)) : [];
+  } catch (_) {
+    targets = [];
+  }
+  const running = ['', ...targets].filter((t) => exists(path.join(t, '.nrepl-port')));
   checks.push({
-    ok: exists('.nrepl-port'),
-    label: 'REPL running',
-    hint: exists('.nrepl-port') ? '' : 'Use Start REPL; the agent can also start one.',
+    ok: running.length > 0,
+    label: running.length > 0 ? `REPL running (${running.map((t) => t || 'root').join(', ')})` : 'REPL running',
+    hint: running.length > 0 ? '' : 'Use Start REPL; the agent can also start one.',
   });
 
   if (root) {
@@ -457,6 +540,8 @@ function activate(context) {
     'clojureAiPack.doctor': doctor,
     'clojureAiPack.openAgent': openAgent,
     'clojureAiPack.reopenInContainer': reopenInContainer,
+    'clojureAiPack.addReplTarget': addReplTarget,
+    'clojureAiPack.removeReplTarget': removeReplTarget,
     'clojureAiPack.rebuildContainer': rebuildContainer,
     'clojureAiPack.selectAgent': selectAgent,
     'clojureAiPack.setGeminiKey': setGeminiKey,

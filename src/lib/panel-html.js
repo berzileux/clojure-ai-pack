@@ -11,6 +11,8 @@ const ACTIONS = [
   ['verify', 'Run bb verify'],
   ['initProject', 'Initialize project'],
   ['newSpec', 'New feature spec'],
+  ['addReplTarget', 'Add REPL target'],
+  ['removeReplTarget', 'Remove REPL target'],
   ['addMcpServer', 'Add MCP server'],
   ['removeMcpServer', 'Remove MCP server'],
   ['doctor', 'Check toolchain'],

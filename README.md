@@ -52,6 +52,19 @@ Both agents get the same setup: `AGENTS.md` as instructions, clojure-mcp as a li
 | Install Claude Code Extension | Installs the configured agent extension |
 | Check Toolchain | Reports java, clojure, bb, clj-kondo, clojure-mcp, the paren-repair hook and the Claude CLI |
 
+## REPL targets for sub-folder projects
+
+A repository can hold more than one Clojure project, for example a web app in `app/` with its own `deps.edn`. Start REPL and the debugger need to know which project to start, because each has its own classpath.
+
+| Where | Add | Remove | List |
+|---|---|---|---|
+| Sidebar | **Add REPL target** (picks from sub-folders that have a `deps.edn`) | **Remove REPL target** | |
+| Terminal, from the project root | `bb add-debug app` | `bb remove-debug app` | `bb list-debug` |
+
+Each target is a Calva connect sequence in `.vscode/settings.json` with `autoSelectForJackIn`, so **Start REPL picks the target closest to the file you have open**: open a file under `app/` and it starts the `app` REPL; open one in the root and it starts the root REPL. If the sub-project's `deps.edn` has a `:dev` alias, it is preselected.
+
+Both entry points use the same script, `.clojure-ai/repl-target.js`. It never overwrites a `settings.json` that has comments or invalid JSON. The bb tasks run from the project root because Babashka reads the `bb.edn` in the current folder, and a sub-project such as `app/` usually has its own.
+
 ## Add MCP Server: databases and GitHub
 
 **Clojure AI: Add MCP Server** (or **Add MCP server** in the sidebar) gives both agents a new tool in a few prompts.
@@ -86,7 +99,9 @@ Requirements: `npx` for the databases (the MCP Toolbox package is pinned to `@to
 AGENTS.md                  agent steering: REPL-first workflow, style, safety
 CLAUDE.md                  imports AGENTS.md for Claude Code
 deps.edn                   Clojure 1.12, Malli; :test (test.check, test-runner) and :nrepl aliases
-bb.edn                     bb verify | repl | test | lint | fmt | fmt-check | kondo-init | doctor
+bb.edn                     bb verify | repl | test | lint | fmt | fmt-check | kondo-init
+                           | add-debug | remove-debug | list-debug | doctor
+.clojure-ai/repl-target.js adds and removes sub-folder REPL targets
 src/<name>/core.clj        starter namespace: Malli schemas, a function schema, edge validation
 test/<name>/core_test.clj  example tests, property tests, instrumentation fixture
 dev/user.clj               REPL helpers: exists?, check-symbols, signature, instrument!
@@ -134,7 +149,7 @@ Each layer catches mistakes the cheaper ones miss.
 2. In VS Code: Extensions view, `...` menu, **Install from VSIX...**. Or on the command line:
 
    ```
-   code --install-extension clojure-ai-pack-0.4.4.vsix
+   code --install-extension clojure-ai-pack-0.5.0.vsix
    ```
 
 The listed extensions install automatically from your editor's marketplace.
