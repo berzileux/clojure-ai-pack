@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.5
+
+- Dev container: ports 32768–65535 (nREPL and other temporary ports) are no longer auto-forwarded, so the Ports tab only shows your app. Existing projects get the change as `.devcontainer/devcontainer.json.new` after `be-update`; merge it, then Rebuild Container.
+
 ## 0.7.3
 
 - Auto-connect after `be-debug` no longer depends only on VS Code's file watcher, which can miss files in a container: the extension also checks for be-debug's request every 2 seconds, in both the extension's temp folder and `/tmp`, and connects once the project's `.nrepl-port` exists.

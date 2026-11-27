@@ -18,6 +18,9 @@
     "source=clojure-ai-m2,target=/home/vscode/.m2,type=volume",
     "source=clojure-ai-gitlibs,target=/home/vscode/.gitlibs,type=volume"
   ],
+  "portsAttributes": {
+    "32768-65535": { "onAutoForward": "ignore" }
+  },  
   "customizations": {
     "vscode": {
       "settings": {
