@@ -426,8 +426,15 @@ function watchDebugRepls(context) {
       connectDebugRepl(root, dir);
     }
   };
-  watcher.onDidCreate(onPort);
+  // Any REPL starting or stopping (Calva jack-in, be-debug, the agent) updates
+  // the sidebar's REPL row; before 0.7.2 it only updated when the panel reopened.
+  const refresh = () => panel && panel.refresh();
+  watcher.onDidCreate((uri) => {
+    refresh();
+    onPort(uri);
+  });
   watcher.onDidChange(onPort);
+  watcher.onDidDelete(refresh);
   context.subscriptions.push(watcher);
 }
 
@@ -747,10 +754,15 @@ async function getStatus() {
     targets = [];
   }
   const running = ['', ...targets].filter((t) => exists(path.join(t, '.nrepl-port')));
+  // Not running is a normal state, not a missing tool: shown as "off", not red.
   checks.push({
     ok: running.length > 0,
-    label: running.length > 0 ? `REPL running (${running.map((t) => t || 'root').join(', ')})` : 'REPL running',
-    hint: running.length > 0 ? '' : 'Use Start REPL; the agent can also start one.',
+    idle: running.length === 0,
+    label: running.length > 0 ? `REPL running (${running.map((t) => t || 'root').join(', ')})` : 'REPL not started',
+    hint:
+      running.length > 0
+        ? ''
+        : 'Start REPL, Debug, or be-debug in a terminal. A REPL in an unregistered sub-folder is not shown; use Add REPL target.',
   });
 
   if (root) {

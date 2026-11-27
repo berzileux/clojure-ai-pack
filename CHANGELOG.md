@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.2
+
+- Sidebar: the REPL row updates the moment a REPL starts or stops (Calva jack-in, Debug, `be-debug`, or the agent), instead of only when the panel is reopened.
+- A REPL that is not running shows as grey "off · REPL not started" rather than red "missing", since it is a normal state, not a broken tool.
+
 ## 0.7.1
 
 - `be-debug` in a terminal now connects Calva automatically, the same as the sidebar's Debug button. `be-debug` leaves a marker in `$TMPDIR/clojure-ai-debug/`; when that REPL writes `.nrepl-port`, the extension connects Calva with the project's connect sequence. Markers older than 15 minutes are ignored, and Calva's own jack-in is never connected twice.

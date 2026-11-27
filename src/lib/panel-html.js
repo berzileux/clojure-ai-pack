@@ -43,7 +43,9 @@ function render(status, cspSource) {
   const rows = status.checks
     .map(
       (c) =>
-        `<li class="${c.ok ? 'ok' : 'bad'}"><span class="mark">${c.ok ? 'ready' : 'missing'}</span> ${escapeHtml(
+        `<li class="${c.ok ? 'ok' : c.idle ? 'idle' : 'bad'}"><span class="mark">${
+          c.ok ? 'ready' : c.idle ? 'off' : 'missing'
+        }</span> ${escapeHtml(
           c.label
         )}${c.hint ? `<div class="hint">${escapeHtml(c.hint)}</div>` : ''}</li>`
     )
@@ -102,6 +104,7 @@ function render(status, cspSource) {
   .mark { display: inline-block; min-width: 52px; font-size: 11px; opacity: .8; }
   .ok .mark { color: var(--vscode-testing-iconPassed); }
   .bad .mark { color: var(--vscode-testing-iconFailed); }
+  .idle .mark { color: var(--vscode-descriptionForeground); }
   .hint { font-size: 11px; opacity: .7; margin-left: 56px; }
   .version { font-size: 11px; opacity: .55; margin-top: 18px; }
   button { display: block; width: 100%; margin: 4px 0; padding: 5px; border: none; cursor: pointer;
