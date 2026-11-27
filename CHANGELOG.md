@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1
+
+- Dev container: take ownership of the root-owned `~/.m2` and `~/.gitlibs` volumes before downloading, which caused "Error building classpath".
+- `bb repl` marked as an intentional override of Babashka's built-in command, removing the warning.
+- Starter files formatted to match cljfmt, so `bb verify` passes the format check on a fresh project.
+- Starter schema caps `:donation/amount`. The property test found that uncapped amounts overflow `long` when summed; the cap is now a validated domain rule with its own test.
+
 ## 0.4.0
 
 - Add MCP Server: PostgreSQL, MySQL and SQL Server through Google's MCP Toolbox for Databases (pinned 1.18.0), and GitHub through the official github-mcp-server, read-only by default. Writes the entry to both `.mcp.json` and `.gemini/settings.json`.

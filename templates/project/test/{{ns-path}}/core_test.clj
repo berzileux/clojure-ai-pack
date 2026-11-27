@@ -29,7 +29,9 @@
 (deftest valid-donations-test
   (is (core/valid-donations? [{:donor/id 1 :donation/amount 5}]))
   (is (not (core/valid-donations? [{:donor/id "1" :donation/amount 5}])))
-  (is (not (core/valid-donations? [{:donor/id 1 :donation/amount -5}]))))
+  (is (not (core/valid-donations? [{:donor/id 1 :donation/amount -5}])))
+  (testing "amounts above the cap are rejected at the edge"
+    (is (not (core/valid-donations? [{:donor/id 1 :donation/amount 10000000001}])))))
 
 ;; Property tests: inputs are generated from the schema, so edge cases
 ;; (empty lists, repeated donors, zero amounts) are covered automatically.

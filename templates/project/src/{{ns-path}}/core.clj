@@ -8,7 +8,8 @@
 (def Donation
   [:map
    [:donor/id :int]
-   [:donation/amount [:int {:min 0}]]])
+   ;; Cents. The cap is a domain rule, and it keeps totals inside a long.
+   [:donation/amount [:int {:min 0 :max 10000000000}]]])
 
 (def Donations [:sequential Donation])
 
