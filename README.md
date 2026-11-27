@@ -97,7 +97,7 @@ They live in the project, in `.clojure-ai/bin`, which the dev container puts on 
 1. Pick the project (the root, or a sub-project such as `app/`).
 2. Its REPL starts in a terminal with nREPL and cider-nrepl, which Calva's debugger needs, using the project's `:dev` alias if it has one. Nothing has to be added to the project's `deps.edn`.
 3. If the project defines `user/go` (in its `dev/user.clj`), it runs, so the app is up. If it fails, for example because the port is taken, the REPL starts anyway.
-4. The sidebar waits for the REPL and connects Calva to it. From the terminal, run Calva: Connect to a Running REPL Server; REPL targets are set to auto-select on connect.
+4. Calva connects to the REPL by itself, whether you started it from the sidebar or with `be-debug` in a terminal. `be-debug` leaves a short-lived marker; when the REPL writes its `.nrepl-port`, the extension sees the marker and connects. Calva's own Start REPL (jack-in) leaves no marker, so nothing connects twice. Turn this off with the `clojureAiPack.autoConnectDebug` setting.
 
 Then put `#dbg` before a `defn`, evaluate it (Alt+Enter), and trigger it, for example by loading the page in the browser. Ctrl+C in the REPL terminal stops it. `BE_DEBUG_GO=0 be-debug` starts the REPL without running `user/go`.
 

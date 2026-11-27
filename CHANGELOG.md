@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+
+- `be-debug` in a terminal now connects Calva automatically, the same as the sidebar's Debug button. `be-debug` leaves a marker in `$TMPDIR/clojure-ai-debug/`; when that REPL writes `.nrepl-port`, the extension connects Calva with the project's connect sequence. Markers older than 15 minutes are ignored, and Calva's own jack-in is never connected twice.
+- New setting `clojureAiPack.autoConnectDebug` (default on).
+- Run `be-update` in existing projects to get the new `be-debug`.
+
 ## 0.7.0
 
 - Debug, in one step: the sidebar's **Debug** (and `be-debug [folder]` in the terminal) starts a project's REPL with nREPL and cider-nrepl, so Calva's debugger works, using the project's `:dev` alias if it has one, and runs `user/go` if the project defines it, so the app is up. The sidebar then connects Calva automatically. Works for the root project and any sub-project such as `app/`, with nothing added to their `deps.edn`.

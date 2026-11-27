@@ -45,8 +45,10 @@ be-debug [folder]
     project's :dev alias if it has one; nothing to add to deps.edn
   - runs (user/go) if the project defines it; BE_DEBUG_GO=0 skips it
   - writes <folder>/.nrepl-port
-  Then connect Calva: the sidebar's Debug button does all of this and
-  connects for you; or run Calva: Connect to a Running REPL Server.
+  - Calva connects by itself once the REPL is up (the Clojure AI Pack
+    extension must be installed in this container; setting
+    clojureAiPack.autoConnectDebug turns it off). If it does not, run
+    Calva: Connect to a Running REPL Server.
   To step through a function: put #dbg before its defn, evaluate it with
   Alt+Enter, then trigger it. Ctrl+C in this terminal stops the REPL.
 TXT
@@ -101,7 +103,7 @@ printf '   %-17s %-50s %s\n' "-------" "------------" "-------"
 row be-help         "This list; be-help <command> for details"        "be-help be-update"
 row be-version      "Pack version here, and the project's version"     "be-version"
 row be-update       "Bring project files up to the installed pack"     "be-update"
-row be-debug        "REPL with debugger + app, for Calva to connect"   "cd app && be-debug"
+row be-debug        "REPL with debugger + app; Calva auto-connects"     "cd app && be-debug"
 row be-add-debug    "Register a sub-folder project as a REPL target"   "cd app && be-add-debug"
 row be-remove-debug "Unregister a REPL target"                          "cd app && be-remove-debug"
 row be-list-debug   "List REPL targets and unregistered projects"      "be-list-debug"

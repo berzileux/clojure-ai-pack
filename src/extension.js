@@ -12,6 +12,7 @@ const { AgentPanel } = require('./panel');
 // bb add-debug / remove-debug tasks run.
 const replTarget = require('../templates/project/_clojure-ai/repl-target');
 const { updateProject: runUpdate } = require('./lib/update');
+const debugMarker = require('./lib/debug-marker');
 const { makeAddMcpServer, makeRemoveMcpServer, configuredServers } = require('./mcp-commands');
 
 const TEMPLATES = path.join(__dirname, '..', 'templates');
@@ -359,31 +360,75 @@ async function maybeOfferLspOff() {
   }
 }
 
-// Debug: start a project's REPL with be-debug and connect Calva to it
+// Debug: be-debug (terminal or sidebar) starts a REPL with debugger support
+// and leaves a marker; when that REPL writes .nrepl-port, connectDebugRepl
+// connects Calva to it. One path for both, so the terminal needs no clicks.
 
 const DEBUG_WAIT_MS = 300000;
+const debugWaiters = new Map(); // project dir -> resolve(port | null)
 
-function waitForPortFile(file, since, timeoutMs) {
-  return new Promise((resolve) => {
-    const started = Date.now();
-    const timer = setInterval(() => {
-      try {
-        const st = fs.statSync(file);
-        const port = fs.readFileSync(file, 'utf8').trim();
-        if (st.mtimeMs >= since && /^\d+$/.test(port)) {
-          clearInterval(timer);
-          resolve(port);
-          return;
-        }
-      } catch (_) {
-        // Not written yet.
-      }
-      if (Date.now() - started > timeoutMs) {
-        clearInterval(timer);
-        resolve(null);
-      }
-    }, 1000);
-  });
+async function connectDebugRepl(root, dir) {
+  const portFile = path.join(dir, '.nrepl-port');
+  let port;
+  try {
+    port = fs.readFileSync(portFile, 'utf8').trim();
+  } catch (_) {
+    return;
+  }
+  if (!/^\d+$/.test(port)) {
+    return;
+  }
+  const rel = path.relative(root, dir).split(path.sep).join('/');
+  const label = rel || 'root';
+  let name = null;
+  try {
+    name = replTarget.sequenceName(settingsText(root), rel);
+  } catch (_) {
+    name = null;
+  }
+  const waiter = debugWaiters.get(dir);
+  debugWaiters.delete(dir);
+  try {
+    await vscode.commands.executeCommand('calva.connect', {
+      host: 'localhost',
+      port,
+      ...(name ? { connectSequence: name } : {}),
+    });
+  } catch (err) {
+    vscode.window.showErrorMessage(
+      `Clojure AI: the ${label} REPL is on port ${port}, but connecting Calva failed: ${err.message}. Use Calva: Connect to a Running REPL Server.`
+    );
+    if (waiter) {
+      waiter(null);
+    }
+    return;
+  }
+  vscode.window.showInformationMessage(
+    `Clojure AI: Calva connected to the ${label} REPL (port ${port}). Put #dbg before a defn and evaluate it (Alt+Enter) to step through it.`
+  );
+  if (waiter) {
+    waiter(port);
+  }
+  if (panel) {
+    panel.refresh();
+  }
+}
+
+function watchDebugRepls(context) {
+  const watcher = vscode.workspace.createFileSystemWatcher('**/.nrepl-port');
+  const onPort = (uri) => {
+    if (!config().get('autoConnectDebug', true)) {
+      return;
+    }
+    const root = singleRoot();
+    const dir = path.dirname(uri.fsPath);
+    if (root && debugMarker.takeMarker(dir)) {
+      connectDebugRepl(root, dir);
+    }
+  };
+  watcher.onDidCreate(onPort);
+  watcher.onDidChange(onPort);
+  context.subscriptions.push(watcher);
 }
 
 async function debugProject() {
@@ -424,9 +469,13 @@ async function debugProject() {
   if (!picked) {
     return;
   }
-  const since = Date.now() - 1000;
-  const terminal = runInTerminal(`Clojure AI: debug ${picked.folder || 'root'}`, root, picked.folder ? `be-debug ${picked.folder}` : 'be-debug');
-  const portFile = path.join(root, picked.folder, '.nrepl-port');
+  const dir = picked.folder ? path.join(root, ...picked.folder.split('/')) : root;
+  const connected = new Promise((resolve) => debugWaiters.set(dir, resolve));
+  const terminal = runInTerminal(
+    `Clojure AI: debug ${picked.folder || 'root'}`,
+    root,
+    picked.folder ? `be-debug ${picked.folder}` : 'be-debug'
+  );
   const port = await vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
@@ -435,34 +484,16 @@ async function debugProject() {
     },
     (_progress, cancel) =>
       Promise.race([
-        waitForPortFile(portFile, since, DEBUG_WAIT_MS),
+        connected,
+        new Promise((resolve) => setTimeout(() => resolve(null), DEBUG_WAIT_MS)),
         new Promise((resolve) => cancel.onCancellationRequested(() => resolve(null))),
       ])
   );
-  if (!port) {
+  if (!port && debugWaiters.has(dir)) {
+    debugWaiters.delete(dir);
     vscode.window.showWarningMessage(
-      `Clojure AI: no REPL appeared for ${picked.folder || 'root'}. Check the terminal "${terminal.name}".`
+      `Clojure AI: no REPL connected for ${picked.folder || 'root'} yet. Check the terminal "${terminal.name}".`
     );
-    return;
-  }
-  const name = replTarget.sequenceName(settingsText(root), picked.folder);
-  try {
-    await vscode.commands.executeCommand('calva.connect', {
-      host: 'localhost',
-      port,
-      ...(name ? { connectSequence: name } : {}),
-    });
-  } catch (err) {
-    vscode.window.showErrorMessage(
-      `Clojure AI: the REPL is on port ${port}, but connecting Calva failed: ${err.message}. Use Calva: Connect to a Running REPL Server.`
-    );
-    return;
-  }
-  vscode.window.showInformationMessage(
-    `Clojure AI: connected to the ${picked.folder || 'root'} REPL on port ${port}. Put #dbg before a defn and evaluate it (Alt+Enter) to step through it.`
-  );
-  if (panel) {
-    panel.refresh();
   }
 }
 
@@ -784,6 +815,8 @@ function activate(context) {
   for (const [id, fn] of Object.entries(commands)) {
     context.subscriptions.push(vscode.commands.registerCommand(id, fn));
   }
+  watchDebugRepls(context);
+
   // Checked shortly after start so it never delays activation.
   setTimeout(() => {
     maybeOfferLspOff().catch(() => {});
