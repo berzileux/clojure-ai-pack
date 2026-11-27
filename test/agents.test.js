@@ -37,6 +37,7 @@ test('normalizeAgent', () => {
 });
 
 const baseStatus = {
+  initialized: true,
   agent: 'gemini',
   geminiKeySet: false,
   claudeInstalled: true,
@@ -76,4 +77,20 @@ test('render leads with Reopen in container outside, Open agent inside', () => {
   assert.match(inside, /data-cmd="openAgent" class="primary"/);
   assert.match(inside, /data-cmd="rebuildContainer">Rebuild container/);
   assert.ok(!inside.includes('reopenInContainer'));
+});
+
+test('before Initialize, only Initialize and Check toolchain show, Initialize leads', () => {
+  const html = render({ ...baseStatus, agent: 'claude', initialized: false, inContainer: false }, 'x');
+  assert.match(html, /data-cmd="initProject" class="primary">Initialize project/);
+  assert.match(html, /data-cmd="doctor"/);
+  for (const hidden of ['openAgent', 'startRepl', 'verify', 'reopenInContainer', 'addMcpServer']) {
+    assert.ok(!html.includes(`data-cmd="${hidden}"`), hidden);
+  }
+});
+
+test('after Initialize, the Initialize button is gone', () => {
+  for (const inContainer of [true, false]) {
+    const html = render({ ...baseStatus, agent: 'claude', initialized: true, inContainer }, 'x');
+    assert.ok(!html.includes('data-cmd="initProject"'));
+  }
 });

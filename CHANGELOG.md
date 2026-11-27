@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.4
+
+- Sidebar buttons follow the project's state. Before Initialize, only Initialize project (leading) and Check toolchain show. After it, Initialize is hidden; it stays in the Command Palette for restoring deleted files.
+
 ## 0.4.3
 
 - Fix Start REPL: the Calva connect sequence used the `:test` alias, whose `:main-opts` ran the test runner and exited instead of starting a REPL. A new `:dev` alias (dev and test paths, no main) is used for jack-in.

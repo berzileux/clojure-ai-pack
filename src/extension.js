@@ -94,6 +94,9 @@ async function initProject() {
   };
   const result = copyTree(path.join(TEMPLATES, 'project'), root, vars);
   report(`Initialized agent-ready project in ${root}`, result);
+  if (panel) {
+    panel.refresh();
+  }
   if (!inDevContainer() && hasDevcontainerConfig(root)) {
     const mode = config().get('afterInitialize', 'reopen');
     if (mode === 'reopen') {
@@ -427,7 +430,14 @@ async function getStatus() {
     }
   }
 
-  return { agent, checks, geminiKeySet, claudeInstalled, inContainer: container };
+  return {
+    agent,
+    checks,
+    geminiKeySet,
+    claudeInstalled,
+    inContainer: container,
+    initialized: exists('AGENTS.md'),
+  };
 }
 
 function activate(context) {

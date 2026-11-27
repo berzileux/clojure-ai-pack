@@ -46,15 +46,23 @@ function render(status, cspSource) {
     )
     .join('');
 
-  // Outside the container the next step is to reopen in it, so that button
-  // leads. Inside, the agent leads and rebuild sits at the end.
-  const containerAction = status.inContainer
-    ? ['rebuildContainer', 'Rebuild container']
-    : ['reopenInContainer', 'Reopen in container'];
-  const actions = status.inContainer
-    ? [...ACTIONS, containerAction]
-    : [containerAction, ...ACTIONS];
-  const primary = status.inContainer ? 'openAgent' : 'reopenInContainer';
+  // The buttons follow the project's state, and the next step leads:
+  //   not initialized       -> Initialize project (other project actions hidden)
+  //   initialized, local    -> Reopen in container
+  //   inside the container  -> Open agent, with Rebuild container last
+  // Initialize stays in the Command Palette, where it can restore deleted files.
+  let actions;
+  let primary;
+  if (!status.initialized) {
+    actions = [['initProject', 'Initialize project'], ['doctor', 'Check toolchain']];
+    primary = 'initProject';
+  } else if (status.inContainer) {
+    actions = [...ACTIONS.filter(([id]) => id !== 'initProject'), ['rebuildContainer', 'Rebuild container']];
+    primary = 'openAgent';
+  } else {
+    actions = [['reopenInContainer', 'Reopen in container'], ...ACTIONS.filter(([id]) => id !== 'initProject')];
+    primary = 'reopenInContainer';
+  }
   const buttons = actions
     .map(
       ([id, label]) =>

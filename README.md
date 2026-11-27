@@ -134,7 +134,7 @@ Each layer catches mistakes the cheaper ones miss.
 2. In VS Code: Extensions view, `...` menu, **Install from VSIX...**. Or on the command line:
 
    ```
-   code --install-extension clojure-ai-pack-0.4.3.vsix
+   code --install-extension clojure-ai-pack-0.4.4.vsix
    ```
 
 The listed extensions install automatically from your editor's marketplace.
