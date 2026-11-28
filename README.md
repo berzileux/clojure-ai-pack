@@ -111,6 +111,19 @@ Each reload restarts the app, so in-memory state such as logins resets unless it
 
 `scripts.d/` at the project root holds the team's own commands. Each executable file there is a command in every dev container terminal, from any folder, and `be-help` lists it with the description on its second line. To share a command, commit the file, or send it to a teammate to drop into their `scripts.d/`. No `bb.edn` edits, and `be-update` never changes the folder's contents. Agents are told (in AGENTS.md) to add commands here rather than to `bb.edn`. See `scripts.d/README.md` for the three rules a script follows.
 
+## Agent history across rebuilds
+
+A container rebuild replaces everything in the container except Docker volumes. The dev container keeps four volumes, shared by all Clojure AI projects: `clojure-ai-m2` and `clojure-ai-gitlibs` (library downloads), `clojure-ai-claude` (`~/.claude`: Claude Code's sign-in, settings and chat history; `CLAUDE_CONFIG_DIR` points there) and `clojure-ai-gemini` (`~/.gemini`). Chat history is kept per project folder, so each project still sees only its own sessions.
+
+To keep history from a container made before 0.7.9, copy it into the project folder (the only folder outside the volumes that survives a rebuild) before the rebuild that adds these volumes, and back afterwards. Run both from the project root. The backup holds your sign-in, so it is git-ignored; delete it when you are done.
+
+```bash
+# before rebuilding (in the old container)
+mkdir -p .agent-backup && cp -a ~/.claude ~/.gemini .agent-backup/ 2>/dev/null; cp ~/.claude.json .agent-backup/ 2>/dev/null; ls -a .agent-backup
+# after rebuilding (in the new container)
+cp -a .agent-backup/.claude/. ~/.claude/ && cp .agent-backup/.claude.json ~/.claude/.claude.json 2>/dev/null; cp -a .agent-backup/.gemini/. ~/.gemini/ 2>/dev/null; rm -rf .agent-backup
+```
+
 ## Add MCP Server: databases and GitHub
 
 **Clojure AI: Add MCP Server** (or **Add MCP server** in the sidebar) gives both agents a new tool in a few prompts.

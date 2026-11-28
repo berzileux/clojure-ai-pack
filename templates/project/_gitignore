@@ -9,3 +9,6 @@ target/
 .clojure-ai/secrets/
 # Merge leftovers from be-update; delete each once merged.
 *.new
+
+# Agent history copied out before a container rebuild (holds sign-in)
+.agent-backup/

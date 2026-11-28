@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.9
+
+- Claude Code and Gemini CLI history, sign-in and settings survive container rebuilds: `~/.claude` and `~/.gemini` are Docker volumes (`clojure-ai-claude`, `clojure-ai-gemini`, shared by all Clojure AI projects, like the Maven cache), and `CLAUDE_CONFIG_DIR` points Claude Code at `~/.claude`, so `.claude.json` is kept there too. Existing projects get it in `devcontainer.json.new`; copy the current history out before the rebuild that adds the volumes (see the README).
+
 ## 0.7.8
 
 - New projects: `dev/user.clj`'s `user` namespace has `^{:clojure.tools.namespace.repl/unload false}`, so `defonce` state there survives `be-reload`, and its docstring shows the pattern (state in a `defonce`, passed in by `go`) that keeps logins and caches across reloads. Documented in `be-help be-reload`, the README and AGENTS.md. Existing projects keep their own `dev/user.clj`; AGENTS.md.new carries the guidance.

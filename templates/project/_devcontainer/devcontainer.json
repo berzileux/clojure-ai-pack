@@ -11,12 +11,17 @@
     }
   },
   "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
+  },
   "remoteEnv": {
     "PATH": "${containerWorkspaceFolder}/.clojure-ai/bin:${containerEnv:PATH}:/home/vscode/.local/bin:${containerWorkspaceFolder}/scripts.d"
   },
   "mounts": [
     "source=clojure-ai-m2,target=/home/vscode/.m2,type=volume",
-    "source=clojure-ai-gitlibs,target=/home/vscode/.gitlibs,type=volume"
+    "source=clojure-ai-gitlibs,target=/home/vscode/.gitlibs,type=volume",
+    "source=clojure-ai-claude,target=/home/vscode/.claude,type=volume",
+    "source=clojure-ai-gemini,target=/home/vscode/.gemini,type=volume"
   ],
   "portsAttributes": {
     "32768-65535": { "onAutoForward": "ignore" }

@@ -12,11 +12,12 @@ have() { command -v "$1" >/dev/null 2>&1; }
 
 step() { printf '\n== %s\n' "$1"; }
 
-step "Cache folders"
+step "Cache and agent folders"
 # ~/.m2 and ~/.gitlibs are Docker volumes (see devcontainer.json) so library
-# downloads survive rebuilds. Docker creates new volumes owned by root, which
+# downloads survive rebuilds; so are ~/.claude (with CLAUDE_CONFIG_DIR, it holds
+# Claude Code's sign-in, settings and chat history) and ~/.gemini. Docker creates new volumes owned by root, which
 # the vscode user cannot write to; take ownership before anything downloads.
-for dir in "$HOME/.m2" "$HOME/.gitlibs"; do
+for dir in "$HOME/.m2" "$HOME/.gitlibs" "$HOME/.claude" "$HOME/.gemini"; do
   mkdir -p "$dir" 2>/dev/null || sudo mkdir -p "$dir"
   if [ "$(stat -c %U "$dir")" != "$(id -un)" ]; then
     sudo chown -R "$(id -u):$(id -g)" "$dir"
