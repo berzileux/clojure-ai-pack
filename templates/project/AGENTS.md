@@ -66,7 +66,7 @@ If a database or GitHub MCP server is configured:
 | `bb fmt` / `bb fmt-check` | Format files / fail if any file is unformatted |
 | `bb kondo-init` | Teach clj-kondo the libraries on the classpath. Run after changing `deps.edn`. |
 | `be-debug [folder]` | Start a project's REPL with debugger support (nREPL + cider-nrepl) and its app via `user/go`, for Calva to connect |
-| `be-reload [--all] [--watch]` | Load changed code into the running `be-debug` REPL: changed namespaces in dependency order, with `user/halt` before and `user/go` after, so the app serves the new code. Use it after editing code while the app runs. If the user runs `be-reload --watch`, reloads happen on save and you do not need to run it. |
+| `be-reload [--all] [--watch]` | Load changed code into the running `be-debug` REPL: changed namespaces in dependency order, with `user/halt` before and `user/go` after, so the app serves the new code. Use it after editing code while the app runs. If the user runs `be-reload --watch`, reloads happen on save and you do not need to run it. Each reload restarts the app: keep state that must survive (sessions, caches, connections) in a `defonce` in `dev/user.clj` and pass it to the app from `go`. |
 | `be-add-debug` / `be-remove-debug` / `be-list-debug` (any folder), or `bb add-debug <folder>` (root) | Register sub-folder projects (their own `deps.edn`) as REPL/debug targets |
 | `be-help` | List every be- command; `be-help <command>` for details |
 | `be-version` / `be-update` | Show the pack version / bring project files up to the installed pack version |

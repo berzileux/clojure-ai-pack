@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.8
+
+- New projects: `dev/user.clj`'s `user` namespace has `^{:clojure.tools.namespace.repl/unload false}`, so `defonce` state there survives `be-reload`, and its docstring shows the pattern (state in a `defonce`, passed in by `go`) that keeps logins and caches across reloads. Documented in `be-help be-reload`, the README and AGENTS.md. Existing projects keep their own `dev/user.clj`; AGENTS.md.new carries the guidance.
+
 ## 0.7.7
 
 - `be-reload --watch`: keeps running next to `be-debug` and reloads whenever a `.clj`/`.cljc` file under the project's `src/` or `dev/` changes, from the editor or an agent. It polls (container file watching is unreliable), waits for edits to settle so a multi-file change reloads once, keeps watching after a failed reload, and re-reads `.nrepl-port` each time, so restarting `be-debug` is fine.

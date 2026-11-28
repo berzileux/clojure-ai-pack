@@ -1,6 +1,17 @@
-(ns user
+;; unload false: be-reload (cider-nrepl's refresh) reloads this namespace but
+;; does not remove it first, so defonce state here survives every reload.
+(ns ^{:clojure.tools.namespace.repl/unload false} user
   "REPL helpers for humans and agents. Loaded automatically when the REPL
-  starts with the :nrepl alias. Not part of the application build."
+  starts with the :nrepl alias. Not part of the application build.
+
+  When the app gets a (go)/(halt) pair for be-debug and be-reload, keep state
+  that should outlive a restart (sessions, caches, connections) in a defonce
+  here and pass it in, so a reload does not reset it:
+
+    (defonce sessions (atom {}))
+    (defonce server (atom nil))
+    (defn go [] (reset! server (app/start! {:port 8090 :sessions sessions})))
+    (defn halt [] (some-> @server app/stop!) (reset! server nil))"
   (:require [clojure.repl :as repl]
             [malli.instrument :as mi]))
 

@@ -49,6 +49,9 @@ be-reload [--all] [--watch]
   - if a namespace fails to load, it says where, and the app stays stopped
     until the next successful be-reload
   - finds .nrepl-port in this folder or above it
+  - state the app should keep across reloads (logins, caches) belongs in a
+    defonce in dev/user.clj, whose ns has ^{:clojure.tools.namespace.repl/unload
+    false}; otherwise each reload resets it
 TXT
       ;;
     be-debug)
