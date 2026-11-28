@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.7
+
+- `be-reload --watch`: keeps running next to `be-debug` and reloads whenever a `.clj`/`.cljc` file under the project's `src/` or `dev/` changes, from the editor or an agent. It polls (container file watching is unreliable), waits for edits to settle so a multi-file change reloads once, keeps watching after a failed reload, and re-reads `.nrepl-port` each time, so restarting `be-debug` is fine.
+
 ## 0.7.6
 
 - `be-reload [--all]`: loads saved code into the REPL `be-debug` started, without Calva, so an agent can edit, reload and check the running app. Uses cider-nrepl's refresh (changed namespaces, dependency order), with `user/halt` before and `user/go` after when the project defines them.

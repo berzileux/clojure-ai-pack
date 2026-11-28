@@ -36,10 +36,13 @@ TXT
       ;;
     be-reload)
       cat <<'TXT'
-be-reload [--all]
+be-reload [--all] [--watch]
   Loads saved code into the REPL that be-debug started, without Calva.
-    cd app && be-reload    reload what changed in app/
-    be-reload --all        reload every namespace
+    cd app && be-reload           reload what changed in app/
+    be-reload --all               reload every namespace
+    cd app && be-reload --watch   keep running in a second terminal and reload
+                                  on every save to src/ or dev/ (yours or the
+                                  agent's); Ctrl+C stops it
   - only namespaces whose files changed are reloaded, in dependency order
   - if dev/user.clj defines halt and go, the app is stopped first and
     started after, so the running server uses the new code
@@ -118,7 +121,7 @@ row be-help         "This list; be-help <command> for details"        "be-help b
 row be-version      "Pack version here, and the project's version"     "be-version"
 row be-update       "Bring project files up to the installed pack"     "be-update"
 row be-debug        "REPL with debugger + app; Calva auto-connects"     "cd app && be-debug"
-row be-reload       "Load changed code into the be-debug REPL"          "cd app && be-reload"
+row be-reload       "Load changed code into the be-debug REPL"          "cd app && be-reload --watch"
 row be-add-debug    "Register a sub-folder project as a REPL target"   "cd app && be-add-debug"
 row be-remove-debug "Unregister a REPL target"                          "cd app && be-remove-debug"
 row be-list-debug   "List REPL targets and unregistered projects"      "be-list-debug"

@@ -103,7 +103,7 @@ Then put `#dbg` before a `defn`, evaluate it (Alt+Enter), and trigger it, for ex
 
 ### Reloading code while the app runs
 
-`be-reload` (in the project's folder, for example `cd app && be-reload`) loads saved code into the REPL `be-debug` started, with no Calva needed, so an agent can edit, reload and check the running app itself. It uses cider-nrepl's refresh: only changed namespaces are reloaded, in dependency order. If `dev/user.clj` defines `halt` and `go`, the app is stopped before and started after, so the server serves the new code. `be-reload --all` reloads everything.
+`be-reload` (in the project's folder, for example `cd app && be-reload`) loads saved code into the REPL `be-debug` started, with no Calva needed, so an agent can edit, reload and check the running app itself. It uses cider-nrepl's refresh: only changed namespaces are reloaded, in dependency order. If `dev/user.clj` defines `halt` and `go`, the app is stopped before and started after, so the server serves the new code. `be-reload --all` reloads everything. `be-reload --watch`, left running in a second terminal next to `be-debug`, reloads on every save to `src/` or `dev/`, whether you or the agent made the edit; several files saved together reload once.
 
 ## Team commands: scripts.d
 
