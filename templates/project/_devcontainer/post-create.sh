@@ -109,7 +109,7 @@ if ! have gemini; then
   npm install -g @google/gemini-cli
 fi
 
-step "be- commands (.clojure-ai/bin on PATH)"
+step "be- commands (.clojure-ai/bin) and team scripts (scripts.d) on PATH"
 # The be- commands live in the project, in .clojure-ai/bin, so be-update
 # refreshes them in place and they work at once. This step puts that folder
 # on PATH, once, and removes copies older versions installed in ~/.local/bin.
@@ -126,6 +126,11 @@ done
 path_line="export PATH=\"$proj/.clojure-ai/bin:\$PATH\""
 grep -qxF "$path_line" "$HOME/.bashrc" 2>/dev/null || echo "$path_line" >> "$HOME/.bashrc"
 export PATH="$proj/.clojure-ai/bin:$PATH"
+# The team's shared commands in scripts.d, last on PATH so they never shadow
+# be- commands or system tools.
+scripts_line="export PATH=\"\$PATH:$proj/scripts.d\""
+grep -qxF "$scripts_line" "$HOME/.bashrc" 2>/dev/null || echo "$scripts_line" >> "$HOME/.bashrc"
+find "$proj/scripts.d" -maxdepth 1 -type f ! -name '*.md' -exec chmod +x {} + 2>/dev/null || true
 
 step "Warm the dependency cache"
 clojure -P -M:test:nrepl

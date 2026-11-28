@@ -101,6 +101,14 @@ They live in the project, in `.clojure-ai/bin`, which the dev container puts on 
 
 Then put `#dbg` before a `defn`, evaluate it (Alt+Enter), and trigger it, for example by loading the page in the browser. Ctrl+C in the REPL terminal stops it. `BE_DEBUG_GO=0 be-debug` starts the REPL without running `user/go`.
 
+### Reloading code while the app runs
+
+`be-reload` (in the project's folder, for example `cd app && be-reload`) loads saved code into the REPL `be-debug` started, with no Calva needed, so an agent can edit, reload and check the running app itself. It uses cider-nrepl's refresh: only changed namespaces are reloaded, in dependency order. If `dev/user.clj` defines `halt` and `go`, the app is stopped before and started after, so the server serves the new code. `be-reload --all` reloads everything.
+
+## Team commands: scripts.d
+
+`scripts.d/` at the project root holds the team's own commands. Each executable file there is a command in every dev container terminal, from any folder, and `be-help` lists it with the description on its second line. To share a command, commit the file, or send it to a teammate to drop into their `scripts.d/`. No `bb.edn` edits, and `be-update` never changes the folder's contents. Agents are told (in AGENTS.md) to add commands here rather than to `bb.edn`. See `scripts.d/README.md` for the three rules a script follows.
+
 ## Add MCP Server: databases and GitHub
 
 **Clojure AI: Add MCP Server** (or **Add MCP server** in the sidebar) gives both agents a new tool in a few prompts.

@@ -34,6 +34,20 @@ be-update
   container scripts changed. Merge or delete any .new files it lists.
 TXT
       ;;
+    be-reload)
+      cat <<'TXT'
+be-reload [--all]
+  Loads saved code into the REPL that be-debug started, without Calva.
+    cd app && be-reload    reload what changed in app/
+    be-reload --all        reload every namespace
+  - only namespaces whose files changed are reloaded, in dependency order
+  - if dev/user.clj defines halt and go, the app is stopped first and
+    started after, so the running server uses the new code
+  - if a namespace fails to load, it says where, and the app stays stopped
+    until the next successful be-reload
+  - finds .nrepl-port in this folder or above it
+TXT
+      ;;
     be-debug)
       cat <<'TXT'
 be-debug [folder]
@@ -104,9 +118,27 @@ row be-help         "This list; be-help <command> for details"        "be-help b
 row be-version      "Pack version here, and the project's version"     "be-version"
 row be-update       "Bring project files up to the installed pack"     "be-update"
 row be-debug        "REPL with debugger + app; Calva auto-connects"     "cd app && be-debug"
+row be-reload       "Load changed code into the be-debug REPL"          "cd app && be-reload"
 row be-add-debug    "Register a sub-folder project as a REPL target"   "cd app && be-add-debug"
 row be-remove-debug "Unregister a REPL target"                          "cd app && be-remove-debug"
 row be-list-debug   "List REPL targets and unregistered projects"      "be-list-debug"
+scripts="$(dirname "$(readlink -f "$0")")/../../scripts.d"
+if [ -d "$scripts" ]; then
+  shared=0
+  for f in "$scripts"/*; do
+    [ -f "$f" ] || continue
+    case "$f" in *.md) continue ;; esac
+    if [ "$shared" -eq 0 ]; then
+      echo
+      echo "Team commands (scripts.d):"
+      shared=1
+    fi
+    desc="$(sed -n 2p "$f" | sed -E 's/^[;#]+ ?//')"
+    mark=" "
+    if [ ! -x "$f" ]; then mark="!"; missing=1; fi
+    printf ' %s %-17s %s\n' "$mark" "$(basename "$f")" "$desc"
+  done
+fi
 echo
 echo "Project tasks (from the project root): bb verify, bb test, bb lint, bb fmt,"
 echo "bb repl, bb kondo-init, bb doctor. Run 'bb tasks' for the full list."

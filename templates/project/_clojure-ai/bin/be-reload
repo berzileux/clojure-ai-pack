@@ -1,0 +1,101 @@
+#!/usr/bin/env bb
+;; be-reload [--all]: load saved code into the REPL started by be-debug.
+;;
+;;   cd app && be-reload     reload what changed in the app/ project
+;;   be-reload --all         reload every namespace, changed or not
+;;
+;; Uses cider-nrepl's refresh (which be-debug always loads): only namespaces
+;; whose files changed are reloaded, in dependency order. If the project's
+;; dev/user.clj defines halt and go, the app is stopped before the reload and
+;; started after it, so the running server serves the new code and no old
+;; server keeps the port. Talks to the port in .nrepl-port; Calva not needed.
+(require '[bencode.core :as b]
+         '[babashka.fs :as fs]
+         '[clojure.string :as str])
+
+(defn- port-file []
+  (loop [dir (fs/canonicalize (fs/cwd))]
+    (let [f (fs/path dir ".nrepl-port")]
+      (cond
+        (fs/exists? f) f
+        (fs/parent dir) (recur (fs/parent dir))
+        :else nil))))
+
+(defn- text [v]
+  (cond
+    (bytes? v) (String. ^bytes v "UTF-8")
+    (sequential? v) (mapv text v)
+    (map? v) (into {} (map (fn [[k x]] [(text k) (text x)])) v)
+    :else v))
+
+(defn- request
+  "Sends one nREPL message and returns every reply until status done."
+  [port msg]
+  (with-open [s (java.net.Socket. "localhost" (int port))]
+    (let [out (.getOutputStream s)
+          in (java.io.PushbackInputStream. (.getInputStream s))]
+      (b/write-bencode out (assoc msg "id" "be-reload"))
+      (.flush out)
+      (loop [replies []]
+        (let [m (text (b/read-bencode in))
+              replies (conj replies m)]
+          (if (some #{"done"} (get m "status"))
+            replies
+            (recur replies)))))))
+
+(defn- defined? [port sym]
+  (let [code (format "(some? (some-> (find-ns '%s) (ns-resolve '%s)))" (namespace sym) (name sym))]
+    (some #(= "true" (get % "value")) (request port {"op" "eval" "code" code}))))
+
+(defn- error-lines [m]
+  (let [err (get m "error")]
+    (cond
+      (string? err) [err]
+      (sequential? err) (keep (fn [c]
+                                (when (map? c)
+                                  (str (get c "class") ": " (get c "message"))))
+                              err)
+      :else [])))
+
+(let [all? (some #{"--all"} *command-line-args*)
+      f (port-file)]
+  (when-not f
+    (binding [*out* *err*]
+      (println "be-reload: no .nrepl-port here or above; start the REPL with be-debug first"))
+    (System/exit 1))
+  (let [port (parse-long (str/trim (slurp (str f))))
+        project (str (fs/parent f))
+        halt? (try (defined? port 'user/halt)
+                   (catch java.net.ConnectException _
+                     (binding [*out* *err*]
+                       (println (str "be-reload: no REPL on port " port " (" f " is left over); start it with be-debug"))
+                       (System/exit 1))))
+        go? (defined? port 'user/go)
+        msg (cond-> {"op" (if all? "refresh-all" "refresh")}
+              halt? (assoc "before" "user/halt")
+              go? (assoc "after" "user/go"))
+        _ (println (str "be-reload: " project " (port " port ")"
+                        (when halt? ", user/halt before") (when go? ", user/go after")))
+        replies (request port msg)
+        reloaded (distinct (mapcat #(get % "reloading") replies))
+        failed (filter #(some #{"error"} (get % "status")) replies)]
+    (doseq [m replies]
+      (some-> (get m "out") print)
+      (some-> (get m "err") print))
+    (flush)
+    (cond
+      (seq failed)
+      (let [m (first failed)]
+        (binding [*out* *err*]
+          (println (str "be-reload: failed" (some->> (get m "error-ns") (str " in "))))
+          (doseq [line (error-lines m)] (println (str "  " line)))
+          (when go?
+            (println "  The app was stopped and is not running. Fix the error, then run be-reload again.")))
+        (System/exit 1))
+
+      (some #(some #{"invoked-after"} (get % "status")) replies)
+      (println (str "be-reload: reloaded " (if (seq reloaded) (str/join ", " reloaded) "nothing (no changes)")
+                    "; app restarted with user/go"))
+
+      :else
+      (println (str "be-reload: reloaded " (if (seq reloaded) (str/join ", " reloaded) "nothing (no changes)"))))))

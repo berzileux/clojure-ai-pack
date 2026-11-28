@@ -8,6 +8,7 @@
 //   config   files the user may have edited: added if missing, otherwise the
 //            new version is written beside them as <file>.new for a manual merge
 //   user     the user's code (src, test, dev, specs): never touched
+//   seed     the team's scripts.d: added if missing, then never touched
 
 const fs = require('fs');
 const path = require('path');
@@ -30,6 +31,9 @@ function kindOf(rel) {
   }
   if (USER_PREFIXES.some((p) => rel.startsWith(p))) {
     return 'user';
+  }
+  if (rel.startsWith('scripts.d/')) {
+    return 'seed';
   }
   return 'config';
 }
@@ -79,7 +83,7 @@ function planUpdate(templateDir, root, vars) {
       action = 'skip';
     } else if (!exists) {
       action = 'add';
-    } else if (current === content) {
+    } else if (current === content || kind === 'seed') {
       action = 'same';
     } else if (kind === 'managed') {
       action = 'replace';

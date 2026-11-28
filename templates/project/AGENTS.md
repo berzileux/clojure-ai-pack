@@ -66,7 +66,15 @@ If a database or GitHub MCP server is configured:
 | `bb fmt` / `bb fmt-check` | Format files / fail if any file is unformatted |
 | `bb kondo-init` | Teach clj-kondo the libraries on the classpath. Run after changing `deps.edn`. |
 | `be-debug [folder]` | Start a project's REPL with debugger support (nREPL + cider-nrepl) and its app via `user/go`, for Calva to connect |
+| `be-reload [--all]` | Load changed code into the running `be-debug` REPL: changed namespaces in dependency order, with `user/halt` before and `user/go` after, so the app serves the new code. Use it after editing code while the app runs. |
 | `be-add-debug` / `be-remove-debug` / `be-list-debug` (any folder), or `bb add-debug <folder>` (root) | Register sub-folder projects (their own `deps.edn`) as REPL/debug targets |
 | `be-help` | List every be- command; `be-help <command>` for details |
 | `be-version` / `be-update` | Show the pack version / bring project files up to the installed pack version |
 | `bb doctor` | Check the toolchain |
+
+## Adding commands: scripts.d, never bb.edn
+
+- Do not edit any `bb.edn` (the root one or a sub-project's) to add a task, script or alias. `bb.edn` is shared project config that the pack updates.
+- To add a command, create one executable file in `scripts.d/` at the project root, following `scripts.d/README.md`: the file name is the command, line 1 is `#!/usr/bin/env bb`, line 2 is a `;;` description, then `chmod +x`. It is then a command in every terminal and listed by `be-help`, and the team can share it by copying the file.
+- Do not create `be-` commands; that prefix belongs to the pack. Check `be-help` first: the command may already exist (for example `be-reload`).
+- Only change `bb.edn` if the user explicitly asks for that file to change.

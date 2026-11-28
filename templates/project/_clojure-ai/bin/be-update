@@ -23,5 +23,14 @@
       *) chmod +x "$cmd" 2>/dev/null || true ;;
     esac
   done
+  # The team's shared commands: executable, and on PATH (last) in new terminals.
+  if [ -d "$ROOT/scripts.d" ]; then
+    find "$ROOT/scripts.d" -maxdepth 1 -type f ! -name '*.md' -exec chmod +x {} + 2>/dev/null || true
+    scripts_line="export PATH=\"\$PATH:$ROOT/scripts.d\""
+    if ! grep -qxF "$scripts_line" "$HOME/.bashrc" 2>/dev/null; then
+      echo "$scripts_line" >> "$HOME/.bashrc"
+      echo "be-update: scripts.d is now on PATH; open a new terminal to use its commands."
+    fi
+  fi
   exit "$status"
 }

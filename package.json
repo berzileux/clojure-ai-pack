@@ -2,7 +2,7 @@
   "name": "clojure-ai-pack",
   "displayName": "Clojure AI Pack",
   "description": "Agent-ready Clojure environment: a sidebar to launch Claude Code or Gemini CLI, REPL-first agent steering, a layered verification gate (paren repair, clj-kondo, cljfmt, Malli, property tests, fresh-JVM tests) and a live REPL for agents through clojure-mcp.",
-  "version": "0.7.5",
+  "version": "0.7.6",
   "publisher": "berzileux",
   "license": "MIT",
   "repository": {

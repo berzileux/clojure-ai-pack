@@ -107,3 +107,27 @@ test('binMissingFromPath', () => {
   assert.strictEqual(up.binMissingFromPath('/w/p', '/usr/bin:/w/p/.clojure-ai/bin'), false);
   assert.strictEqual(up.binMissingFromPath('/w/p', '/usr/bin'), true);
 });
+
+test('scripts.d is seeded once and then left to the team', () => {
+  const os = require('os');
+  const fs = require('fs');
+  const path = require('path');
+  const { planUpdate, projectVars } = require('../src/lib/update');
+  const tpl = path.join(__dirname, '..', 'templates', 'project');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'seed-'));
+  const vars = projectVars(root, '9.9.9');
+  const first = planUpdate(tpl, root, vars).find((i) => i.rel === 'scripts.d/README.md');
+  assert.strictEqual(first.kind, 'seed');
+  assert.strictEqual(first.action, 'add');
+  fs.mkdirSync(path.join(root, 'scripts.d'));
+  fs.writeFileSync(path.join(root, 'scripts.d', 'README.md'), 'our own notes\n');
+  const again = planUpdate(tpl, root, vars).find((i) => i.rel === 'scripts.d/README.md');
+  assert.strictEqual(again.action, 'same');
+});
+
+test('be-reload is a managed, executable command', () => {
+  const { kindOf } = require('../src/lib/update');
+  const { isExecutable } = require('../src/lib/scaffold');
+  assert.strictEqual(kindOf('.clojure-ai/bin/be-reload'), 'managed');
+  assert.strictEqual(isExecutable('.clojure-ai/bin/be-reload'), true);
+});

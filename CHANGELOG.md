@@ -1,8 +1,14 @@
 # Changelog
 
+## 0.7.6
+
+- `be-reload [--all]`: loads saved code into the REPL `be-debug` started, without Calva, so an agent can edit, reload and check the running app. Uses cider-nrepl's refresh (changed namespaces, dependency order), with `user/halt` before and `user/go` after when the project defines them.
+- `scripts.d/`: the team's shared commands. Every executable file there is a terminal command (last on PATH, so it never shadows `be-` or system commands) and is listed by `be-help`. `be-update` adds the folder and its README if missing, makes its files executable, puts it on PATH in existing containers, and never changes its contents.
+- AGENTS.md: agents add commands to `scripts.d/`, never to `bb.edn`, and never create `be-` commands. Existing projects get this in `AGENTS.md.new` after `be-update`.
+
 ## 0.7.5
 
-- Dev container: ports 32768–65535 (nREPL and other temporary ports) are no longer auto-forwarded, so the Ports tab only shows your app. Existing projects get the change as `.devcontainer/devcontainer.json.new` after `be-update`; merge it, then Rebuild Container.
+- Dev container: ports 32768-65535 (nREPL and other temporary ports) are no longer auto-forwarded, so the Ports tab shows your app. Existing projects get it in `.devcontainer/devcontainer.json.new` after `be-update`; merge it, then Rebuild Container.
 
 ## 0.7.3
 
