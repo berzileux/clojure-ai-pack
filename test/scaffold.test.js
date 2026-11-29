@@ -132,3 +132,26 @@ test('Initialize records the pack version', () => {
   copyTree(path.join(TEMPLATES, 'project'), dest, vars);
   assert.strictEqual(fs.readFileSync(path.join(dest, '.clojure-ai', 'version'), 'utf8'), '9.9.9\n');
 });
+
+test('makeExecutable reports a refused chmod instead of throwing', () => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const { makeExecutable } = require('../src/lib/scaffold');
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mx-')), 'be-x');
+  fs.writeFileSync(f, '#!/bin/sh\n', { mode: 0o644 });
+  assert.strictEqual(makeExecutable(f), true);
+  assert.strictEqual(fs.statSync(f).mode & 0o111, 0o111);
+  const orig = fs.chmodSync;
+  fs.writeFileSync(f + '2', '', { mode: 0o644 });
+  fs.chmodSync = () => {
+    const e = new Error('EPERM: operation not permitted, chmod');
+    e.code = 'EPERM';
+    throw e;
+  };
+  try {
+    assert.strictEqual(makeExecutable(f + '2'), false);
+  } finally {
+    fs.chmodSync = orig;
+  }
+});

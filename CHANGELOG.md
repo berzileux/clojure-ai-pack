@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.12
+
+- Fix: Update project files / `be-update` stopped half-way with "EPERM: operation not permitted, chmod" in a folder shared from Windows where the container user does not own the files. Setting the executable bit is now best effort: files already executable are left alone, a refused chmod is reported with the one-line fix (`sudo chmod +x ...`), and the update always finishes.
+
 ## 0.7.11
 
 - `be-init [folder]`: sets up a sub-folder project like the root, so a project an agent creates in `app2/` works the same as the root: a starter `deps.edn` in an empty folder, or the `:dev` and `:test` aliases added to an existing one (formatting and comments kept); `dev/user.clj` with the REPL helpers; `bb.edn` with `bb verify` if there is none; `specs/`; and a Calva REPL target. Never overwrites a file; safe to rerun.

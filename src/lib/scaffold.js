@@ -21,6 +21,24 @@ function isExecutable(rel) {
   return (r.endsWith('.sh') && !r.endsWith('/be-lib.sh')) || /^\.clojure-ai\/bin\/be-(?!lib\.sh$)/.test(r);
 }
 
+// Sets the executable bit, best effort. A file in a folder shared from Windows
+// may refuse chmod (EPERM) for a user who does not own it; that must not stop
+// an update half-way. Returns false when the bit could not be set.
+function makeExecutable(file) {
+  try {
+    if ((fs.statSync(file).mode & 0o111) === 0o111) {
+      return true;
+    }
+    fs.chmodSync(file, 0o755);
+    return true;
+  } catch (err) {
+    if (['EPERM', 'EACCES', 'ENOTSUP', 'EROFS'].includes(err.code)) {
+      return false;
+    }
+    throw err;
+  }
+}
+
 function render(text, vars) {
   return text.replace(/\{\{([a-z0-9-]+)\}\}/g, (match, key) =>
     Object.prototype.hasOwnProperty.call(vars, key) ? String(vars[key]) : match
@@ -60,8 +78,8 @@ function copyTree(srcDir, destDir, vars = {}, rel = '') {
     fs.mkdirSync(path.dirname(destPath), { recursive: true });
     const raw = fs.readFileSync(path.join(srcDir, srcRel), 'utf8');
     fs.writeFileSync(destPath, render(raw, vars));
-    if (isExecutable(destRel)) {
-      fs.chmodSync(destPath, 0o755);
+    if (isExecutable(destRel) && !makeExecutable(destPath)) {
+      result.notExecutable = (result.notExecutable || []).concat(destRel);
     }
     result.created.push(destRel);
   }
@@ -80,4 +98,4 @@ function toSlug(text) {
     .slice(0, 60);
 }
 
-module.exports = { copyTree, render, targetName, toSlug, isExecutable };
+module.exports = { copyTree, render, targetName, toSlug, isExecutable, makeExecutable };

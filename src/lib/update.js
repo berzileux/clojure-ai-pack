@@ -12,7 +12,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { render, targetName, toSlug, isExecutable } = require('./scaffold');
+const { render, targetName, toSlug, isExecutable, makeExecutable } = require('./scaffold');
 
 const MANAGED = new Set([
   '.clojure-ai/repl-target.js',
@@ -96,22 +96,25 @@ function planUpdate(templateDir, root, vars) {
   });
 }
 
+// Returns the files whose executable bit could not be set.
 function applyUpdate(root, plan) {
+  const notExecutable = [];
   for (const item of plan) {
     const dest = path.join(root, ...item.rel.split('/'));
     if (item.action === 'add' || item.action === 'replace') {
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       fs.writeFileSync(dest, item.content);
-      if (isExecutable(item.rel)) {
-        fs.chmodSync(dest, 0o755);
+      if (isExecutable(item.rel) && !makeExecutable(dest)) {
+        notExecutable.push(item.rel);
       }
     } else if (item.action === 'new-copy') {
       fs.writeFileSync(`${dest}.new`, item.content);
     }
   }
+  return notExecutable;
 }
 
-function summarize(plan, fromVersion, toVersion, pathMissing = false) {
+function summarize(plan, fromVersion, toVersion, pathMissing = false, notExecutable = []) {
   const pick = (a) => plan.filter((p) => p.action === a).map((p) => p.rel);
   const added = pick('add');
   const replaced = pick('replace');
@@ -138,6 +141,12 @@ function summarize(plan, fromVersion, toVersion, pathMissing = false) {
   } else if (pathMissing) {
     lines.push('The be- commands are not on PATH in this shell yet: run bash .devcontainer/post-create.sh once, then open a new terminal.');
   }
+  if (notExecutable.length) {
+    lines.push(
+      `Could not mark ${notExecutable.length} file(s) executable (this folder does not let this user chmod them). ` +
+        'If a be- command then says "Permission denied", run: sudo chmod +x .clojure-ai/bin/be-* .devcontainer/*.sh'
+    );
+  }
   lines.push('Your code in src, test, dev and specs was not touched.');
   return { lines, added, replaced, newCopies };
 }
@@ -157,8 +166,8 @@ function binMissingFromPath(root, pathEnv) {
 function updateProject(templateDir, root, packVersion, pathEnv) {
   const from = readVersion(root);
   const plan = planUpdate(templateDir, root, projectVars(root, packVersion));
-  applyUpdate(root, plan);
-  return summarize(plan, from, packVersion, pathEnv !== undefined && binMissingFromPath(root, pathEnv));
+  const notExecutable = applyUpdate(root, plan);
+  return summarize(plan, from, packVersion, pathEnv !== undefined && binMissingFromPath(root, pathEnv), notExecutable);
 }
 
 module.exports = { MANAGED, kindOf, binMissingFromPath, projectVars, planUpdate, applyUpdate, summarize, readVersion, updateProject };
