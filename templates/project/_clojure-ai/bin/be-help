@@ -34,6 +34,21 @@ be-update
   container scripts changed. Merge or delete any .new files it lists.
 TXT
       ;;
+    be-run)
+      cat <<'TXT'
+be-run [name] [-- args...]
+  Runs an app without remembering its alias. An app is any deps.edn alias
+  with :main-opts or :exec-fn, except :dev, :test, :nrepl and :build.
+    be-run                   one app: runs it; several: numbered menu
+    be-run web               the app whose alias is :web
+    be-run app/web           the :web alias of the app/ project
+    be-run web -- --port 8091      arguments after -- go to the app
+    APP_USER_NAME=x be-run web     environment variables work as usual
+  In a project folder it lists that project's apps; at the root, every
+  project's. Without a terminal (an agent) and several matches, it lists
+  them and exits 2; run it again with a name. For debugging, use be-debug.
+TXT
+      ;;
     be-init)
       cat <<'TXT'
 be-init [folder]
@@ -153,6 +168,7 @@ row be-help         "This list; be-help <command> for details"        "be-help b
 row be-version      "Pack version here, and the project's version"     "be-version"
 row be-update       "Bring project files up to the installed pack"     "be-update"
 row be-debug        "REPL with debugger + app; Calva auto-connects"     "cd app && be-debug"
+row be-run          "Run an app; asks which if there are several"      "be-run web -- --port 8091"
 row be-init         "Set up a sub-folder project like the root"         "cd app2 && be-init"
 row be-eval         "Evaluate code in this project's running REPL"      "cd app && be-eval '(+ 1 2)'"
 row be-reload       "Load changed code into the be-debug REPL"          "cd app && be-reload --watch"

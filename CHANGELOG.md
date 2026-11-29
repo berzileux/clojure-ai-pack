@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.13
+
+- `be-run [name] [-- args]`: runs an app without remembering its alias. Apps are `deps.edn` aliases with `:main-opts` or `:exec-fn` (not `:dev`, `:test`, `:nrepl`, `:build`), from the project in the current folder, or from every project at the root (hidden, `node_modules` and `target` folders skipped). One app runs straight away; several get a numbered menu, or, without a terminal, a list and exit code 2. Pick by alias (`web`) or project and alias (`app/web`); arguments after `--` go to the app.
+
 ## 0.7.12
 
 - Fix: Update project files / `be-update` stopped half-way with "EPERM: operation not permitted, chmod" in a folder shared from Windows where the container user does not own the files. Setting the executable bit is now best effort: files already executable are left alone, a refused chmod is reported with the one-line fix (`sudo chmod +x ...`), and the update always finishes.

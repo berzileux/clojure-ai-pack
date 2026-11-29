@@ -69,6 +69,7 @@ If a database or GitHub MCP server is configured:
 | `bb fmt` / `bb fmt-check` | Format files / fail if any file is unformatted |
 | `bb kondo-init` | Teach clj-kondo the libraries on the classpath. Run after changing `deps.edn`. |
 | `be-debug [folder]` | Start a project's REPL with debugger support (nREPL + cider-nrepl) and its app via `user/go`, for Calva to connect |
+| `be-run [name] [-- args]` | Run an app (a deps.edn alias with `:main-opts` or `:exec-fn`). With several apps and no name it lists them and exits 2; run it again with one, e.g. `be-run app/web`. |
 | `be-init [folder]` | Set up a sub-folder project like the root (deps aliases, `dev/user.clj`, `bb.edn` with verify, `specs/`, REPL target). Run before writing code in a new sub-project. Never overwrites. |
 | `be-eval [--ns NS] 'CODE'` | Evaluate code in the REPL of the project in this folder (started by `be-debug`). The REPL check for sub-projects, and whenever clojure-mcp is not connected. Exits 1 if the code throws. |
 | `be-reload [--all] [--watch]` | Load changed code into the running `be-debug` REPL: changed namespaces in dependency order, with `user/halt` before and `user/go` after, so the app serves the new code. Use it after editing code while the app runs. If the user runs `be-reload --watch`, reloads happen on save and you do not need to run it. Each reload restarts the app: keep state that must survive (sessions, caches, connections) in a `defonce` in `dev/user.clj` and pass it to the app from `go`. |

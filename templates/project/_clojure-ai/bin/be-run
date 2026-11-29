@@ -1,0 +1,126 @@
+#!/usr/bin/env -S bb --config /dev/null
+;; be-run [name] [-- args...]: run an app of this project without knowing its
+;; alias. Finds the run aliases (any deps.edn alias with :main-opts or
+;; :exec-fn, except :dev, :test, :nrepl and :build) of the project in this
+;; folder, or of every project when run from a root that has several.
+;;
+;;   be-run                 one app: runs it; several: asks which
+;;   be-run web             the app whose alias is web
+;;   be-run app/web         the web alias of the app/ project
+;;   be-run web -- --port 8091   pass arguments to the app
+;;
+;; Without a terminal to ask in (an agent), several matches are listed and it
+;; exits 2; run it again with a name.
+(require '[babashka.fs :as fs]
+         '[babashka.process :as p]
+         '[clojure.edn :as edn]
+         '[clojure.string :as str])
+
+(def root (-> *file* fs/canonicalize fs/parent fs/parent fs/parent))
+(def skip-aliases #{:dev :test :nrepl :build})
+(def skip-dirs #{"node_modules" "target" "out" "resources" "classes"})
+
+(defn- complain [& parts]
+  (binding [*out* *err*] (println (apply str "be-run: " parts))))
+
+(defn- rel [dir]
+  (let [r (str (fs/relativize root dir))]
+    (if (str/blank? r) "." r)))
+
+(defn- project-dirs
+  "deps.edn projects at and under root (3 levels, no hidden or build folders)."
+  []
+  (->> (fs/glob root "{deps.edn,*/deps.edn,*/*/deps.edn,*/*/*/deps.edn}")
+       (map fs/parent)
+       (remove (fn [d] (some #(or (str/starts-with? % ".") (skip-dirs %))
+                             (map str (fs/components (fs/relativize root d))))))
+       (sort-by #(count (str %)))))
+
+(defn- entries [dir]
+  (let [deps (try (edn/read-string {:default (fn [_ v] v)} (slurp (str (fs/path dir "deps.edn"))))
+                  (catch Exception e
+                    (complain "cannot read " (rel dir) "/deps.edn: " (ex-message e))
+                    nil))]
+    (for [[k v] (sort-by key (:aliases deps))
+          :when (and (map? v) (not (skip-aliases k)) (or (:main-opts v) (:exec-fn v)))]
+      {:dir dir
+       :project (rel dir)
+       :alias k
+       :mode (if (:main-opts v) "-M" "-X")
+       :label (str (if (= "." (rel dir)) "" (str (rel dir) "/")) (name k))
+       :what (if (:main-opts v)
+               (str/join " " (:main-opts v))
+               (str (:exec-fn v)))})))
+
+(defn- scope
+  "The project containing the current folder, or every project when the
+  current folder is the root (or holds no project)."
+  []
+  (let [cwd (fs/canonicalize (fs/cwd))
+        all (project-dirs)
+        inside (->> all
+                    (filter #(and (not= % root) (str/starts-with? (str cwd) (str %))))
+                    (sort-by #(- (count (str %))))
+                    first)]
+    (cond
+      inside [inside]
+      (and (= cwd root) (> (count all) 1)) all
+      (fs/exists? (fs/path cwd "deps.edn")) [cwd]
+      :else all)))
+
+(defn- matches [name es]
+  (filter #(or (= name (:label %))
+               (= name (clojure.core/name (:alias %)))
+               (= name (str (:project %) "/" (clojure.core/name (:alias %)))))
+          es))
+
+(defn- interactive? [] (some? (System/console)))
+
+(defn- choose [es]
+  (println "be-run: which app?")
+  (doseq [[i e] (map-indexed vector es)]
+    (println (format "  %d) %-22s clojure %s:%s   (%s)" (inc i) (:label e) (:mode e) (name (:alias e)) (:what e))))
+  (print "Number (Enter cancels): ")
+  (flush)
+  (let [n (some-> (read-line) str/trim parse-long)]
+    (when (and n (<= 1 n (count es)))
+      (nth es (dec n)))))
+
+(defn- run! [e args]
+  (let [cmd (concat ["clojure" (str (:mode e) ":" (name (:alias e)))] args)]
+    (println (str "be-run: " (:project e) "$ " (str/join " " cmd)))
+    (let [proc (apply p/process {:dir (str (:dir e)) :inherit true} cmd)]
+      (System/exit (:exit @proc)))))
+
+(let [[before after] (split-with #(not= "--" %) *command-line-args*)
+      app-args (rest after)
+      name (first before)
+      _ (when (#{"-h" "--help"} name)
+          (println "be-run [name] [-- args]: run an app of this project. See be-help be-run.")
+          (System/exit 0))
+      es (mapcat entries (scope))
+      picked (if name (matches name es) es)]
+  (cond
+    (empty? es)
+    (do (complain "no app to run here: no deps.edn alias with :main-opts or :exec-fn"
+                  " (other than :dev, :test, :nrepl, :build). Add one, e.g. :run {:main-opts [\"-m\" \"my.app\"]}")
+        (System/exit 1))
+
+    (empty? picked)
+    (do (complain "no app called " name "; choose from: " (str/join ", " (map :label es)))
+        (System/exit 1))
+
+    (= 1 (count picked))
+    (run! (first picked) app-args)
+
+    (interactive?)
+    (if-let [e (choose picked)]
+      (run! e app-args)
+      (do (println "be-run: cancelled") (System/exit 1)))
+
+    :else
+    (do (complain "several apps; run again with a name:")
+        (doseq [e picked]
+          (binding [*out* *err*]
+            (println (format "  be-run %-20s clojure %s:%s   (%s)" (:label e) (:mode e) (clojure.core/name (:alias e)) (:what e)))))
+        (System/exit 2))))

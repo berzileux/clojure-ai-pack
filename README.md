@@ -107,6 +107,10 @@ Then put `#dbg` before a `defn`, evaluate it (Alt+Enter), and trigger it, for ex
 
 Each reload restarts the app, so in-memory state such as logins resets unless it lives in a `defonce` in `dev/user.clj` and `go` passes it in. The template's `user` namespace has `^{:clojure.tools.namespace.repl/unload false}`, which keeps those `defonce`s through every reload; its docstring shows the pattern.
 
+## Running apps: be-run
+
+`be-run` runs an app without remembering its alias: any `deps.edn` alias with `:main-opts` or `:exec-fn` counts, except `:dev`, `:test`, `:nrepl` and `:build`. With one app it runs it; with several it shows a numbered menu (in a project folder, that project's apps; at the root, every project's). `be-run web` or `be-run app/web` picks one by name, and anything after `--` goes to the app: `be-run web -- --port 8091`. An agent without a terminal gets the list and exit code 2, and runs it again with a name. For the REPL and the debugger, use `be-debug`.
+
 ## Sub-folder projects: be-init and be-eval
 
 Initialize sets up the project root. A project in a sub-folder, for example one an agent creates in `app2/`, starts with only what the agent wrote: no `:dev` alias, no `dev/user.clj`, no `bb verify`. `be-init` (in the folder, or `be-init app2` from the root) adds what is missing without overwriting anything: a starter project in an empty folder, or the `:dev` and `:test` aliases in an existing `deps.edn`, plus `dev/user.clj`, a `bb.edn` with `bb verify`, `specs/`, and a Calva REPL target. AGENTS.md tells agents to run it before writing code in a new sub-project.
