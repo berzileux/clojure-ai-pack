@@ -10,6 +10,7 @@
       "version": "lts"
     }
   },
+  "onCreateCommand": "sudo chown vscode:vscode /home/vscode/.claude /home/vscode/.gemini /home/vscode/.m2 /home/vscode/.gitlibs",
   "postCreateCommand": "bash .devcontainer/post-create.sh",
   "containerEnv": {
     "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"

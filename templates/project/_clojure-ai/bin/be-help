@@ -34,6 +34,35 @@ be-update
   container scripts changed. Merge or delete any .new files it lists.
 TXT
       ;;
+    be-init)
+      cat <<'TXT'
+be-init [folder]
+  Gives a sub-folder project the same setup as the root project.
+    cd app2 && be-init     set up app2/ (an empty folder or an existing project)
+    be-init app2           the same, from the root
+  Never overwrites a file. Adds what is missing:
+  - empty folder: a starter deps.edn, src/ and test/
+  - existing deps.edn: the :dev alias (dev/ and test/ for the REPL, test.check,
+    and malli if needed for dev/user.clj) and the :test alias
+  - dev/user.clj (exists?, check-symbols, signature, instrument!)
+  - bb.edn with lint, fmt, test and verify (only if there is no bb.edn)
+  - specs/README.md, and the folder as a Calva REPL target
+  Safe to run again; it reports what is already there.
+TXT
+      ;;
+    be-eval)
+      cat <<'TXT'
+be-eval [--ns NS] [--timeout SECONDS] 'CODE'
+  Evaluates CODE in the running REPL of the project in this folder (the one
+  be-debug started, found through .nrepl-port here or above).
+    cd app && be-eval '(+ 1 2)'
+    cd app && be-eval --ns hello.web '(some-fn 1)'
+    echo '(+ 1 2)' | be-eval -
+  Prints output and the value. Exits 1 if the code throws, so agents can use
+  it as their REPL check in sub-projects or when clojure-mcp is not connected.
+  --timeout defaults to 60 seconds.
+TXT
+      ;;
     be-reload)
       cat <<'TXT'
 be-reload [--all] [--watch]
@@ -124,6 +153,8 @@ row be-help         "This list; be-help <command> for details"        "be-help b
 row be-version      "Pack version here, and the project's version"     "be-version"
 row be-update       "Bring project files up to the installed pack"     "be-update"
 row be-debug        "REPL with debugger + app; Calva auto-connects"     "cd app && be-debug"
+row be-init         "Set up a sub-folder project like the root"         "cd app2 && be-init"
+row be-eval         "Evaluate code in this project's running REPL"      "cd app && be-eval '(+ 1 2)'"
 row be-reload       "Load changed code into the be-debug REPL"          "cd app && be-reload --watch"
 row be-add-debug    "Register a sub-folder project as a REPL target"   "cd app && be-add-debug"
 row be-remove-debug "Unregister a REPL target"                          "cd app && be-remove-debug"

@@ -131,3 +131,15 @@ test('be-reload is a managed, executable command', () => {
   assert.strictEqual(kindOf('.clojure-ai/bin/be-reload'), 'managed');
   assert.strictEqual(isExecutable('.clojure-ai/bin/be-reload'), true);
 });
+
+test('be-init and be-eval are managed commands, and the sub-project template ships', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const { kindOf } = require('../src/lib/update');
+  const { isExecutable } = require('../src/lib/scaffold');
+  for (const c of ['be-init', 'be-eval']) {
+    assert.strictEqual(kindOf(`.clojure-ai/bin/${c}`), 'managed');
+    assert.strictEqual(isExecutable(`.clojure-ai/bin/${c}`), true);
+  }
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'templates', 'subproject', 'bb.edn')));
+});

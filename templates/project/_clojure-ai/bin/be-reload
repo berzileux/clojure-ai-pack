@@ -1,4 +1,4 @@
-#!/usr/bin/env bb
+#!/usr/bin/env -S bb --config /dev/null
 ;; be-reload [--all] [--watch]: load saved code into the REPL started by be-debug.
 ;;
 ;;   cd app && be-reload     reload what changed in the app/ project

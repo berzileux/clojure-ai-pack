@@ -1,0 +1,183 @@
+#!/usr/bin/env -S bb --config /dev/null
+;; be-init [folder]: give a sub-folder project the same setup as the root, so
+;; the REPL, debugger, be-reload, be-eval and bb verify work in it.
+;;
+;;   cd app && be-init     set up app/ (an existing project or an empty folder)
+;;   be-init billing       from the root: set up billing/
+;;
+;; Never overwrites a file. In an empty folder it creates a starter project
+;; (deps.edn, src, test). In an existing project it adds what is missing:
+;;   - deps.edn :dev alias (dev/ and test/ on the REPL classpath, test.check,
+;;     and malli if the project does not depend on it) and :test alias
+;;   - dev/user.clj (REPL helpers; defonce state survives be-reload)
+;;   - bb.edn with lint, fmt, test and verify, if the folder has no bb.edn
+;;   - specs/README.md
+;; Then registers the folder as a REPL target. Run it again any time; it only
+;; reports what is already there.
+(require '[babashka.fs :as fs]
+         '[babashka.process :refer [shell]]
+         '[clojure.string :as str]
+         '[rewrite-clj.node :as n]
+         '[rewrite-clj.zip :as z])
+
+(def root (-> *file* fs/canonicalize fs/parent fs/parent fs/parent))
+
+(defn- complain-exit [& parts]
+  (binding [*out* *err*] (println (apply str "be-init: " parts)))
+  (System/exit 1))
+
+(defn- version-key [dir]
+  (mapv #(or (parse-long %) 0) (re-seq #"\d+" (last (str/split (str (fs/file-name dir)) #"clojure-ai-pack-")))))
+
+(defn- extension-dir []
+  (let [home (or (System/getenv "HOME") (System/getProperty "user.home"))]
+    (->> [".vscode-server/extensions" ".vscode-server-insiders/extensions" ".vscode/extensions"]
+         (map #(fs/path home %))
+         (filter fs/directory?)
+         ;; list-dir, not glob: glob skips paths under hidden folders such as ~/.vscode-server
+         (mapcat fs/list-dir)
+         (filter #(str/starts-with? (str (fs/file-name %)) "berzileux.clojure-ai-pack-"))
+         (filter #(fs/exists? (fs/path % "templates" "subproject")))
+         (sort-by version-key)
+         last)))
+
+(defn- slug [s]
+  (let [x (-> s str/lower-case (str/replace #"[^a-z0-9]+" "-") (str/replace #"^-+|-+$" ""))]
+    (if (re-find #"^[a-z]" x) x (str "app-" x))))
+
+(defn- render [text vars]
+  (str/replace text #"\{\{([a-z0-9-]+)\}\}" (fn [[m k]] (get vars k m))))
+
+(def created (atom []))
+(def notes (atom []))
+
+(defn- copy-if-missing [src dest vars]
+  (if (fs/exists? dest)
+    false
+    (do (fs/create-dirs (fs/parent dest))
+        (spit (str dest) (render (slurp (str src)) vars))
+        (swap! created conj (str (fs/relativize root dest)))
+        true)))
+
+
+(defn- block
+  "A map literal from [key value] string pairs, one pair per line, the later
+  lines indented to `col` (0-based column of the opening brace)."
+  [col pairs]
+  (let [pad (apply str (repeat (inc col) " "))]
+    (str "{" (str/join (str "\n" pad) (map (fn [[k v]] (str k " " v)) pairs)) "}")))
+
+(defn- add-alias
+  "Appends `key value` to the :aliases map on a new line, lined up with the
+  aliases already there. value-fn gets the 0-based column the value starts at."
+  [text k value-fn]
+  (let [zl (z/of-string text {:track-position? true})
+        al (z/get zl :aliases)
+        first-key (z/down al)
+        col (if first-key (dec (second (z/position first-key))) (inc (dec (second (z/position al)))))
+        value (value-fn (+ col (count (str k)) 1))]
+    (z/root-string
+     (if first-key
+       (-> al
+           (z/append-child* (n/newlines 1))
+           (z/append-child* (n/spaces col))
+           (z/append-child* (n/keyword-node k))
+           (z/append-child* (n/spaces 1))
+           (z/append-child* (z/node (z/of-string value))))
+       (-> al
+           (z/append-child* (n/keyword-node k))
+           (z/append-child* (n/spaces 1))
+           (z/append-child* (z/node (z/of-string value))))))))
+
+(defn- dev-alias [with-malli?]
+  (fn [col]
+    (let [deps-col (+ col 1 (count ":extra-deps "))]
+      (block col [[":extra-paths" "[\"dev\" \"test\"]"]
+                  [":extra-deps" (block deps-col (cond-> [["org.clojure/test.check" "{:mvn/version \"1.1.3\"}"]]
+                                                   with-malli? (conj ["metosin/malli" "{:mvn/version \"0.20.3\"}"])))]]))))
+
+(defn- test-alias [col]
+  (let [deps-col (+ col 1 (count ":extra-deps "))]
+    (block col [[":extra-paths" "[\"test\"]"]
+                [":extra-deps" (block deps-col [["org.clojure/test.check" "{:mvn/version \"1.1.3\"}"]
+                                                ["io.github.cognitect-labs/test-runner" "{:git/tag \"v0.5.1\" :git/sha \"dfb30dd\"}"]])]
+                [":exec-fn" "cognitect.test-runner.api/test"]])))
+
+(defn- patch-deps
+  "Adds the :dev and :test aliases the pack relies on, keeping the file's
+  formatting and comments. Returns the new text, or nil if nothing changed."
+  [text]
+  (let [data (z/sexpr (z/of-string text))
+        has-malli? (contains? (:deps data) 'metosin/malli)
+        aliases (:aliases data)
+        dev (:dev aliases)
+        add-dev? (nil? dev)
+        add-test? (nil? (:test aliases))
+        add-malli-to-dev? (and dev (not has-malli?) (not (contains? (:extra-deps dev) 'metosin/malli)))]
+    (when (and dev (not (some #{"dev"} (:extra-paths dev))))
+      (swap! notes conj "deps.edn :dev alias has no \"dev\" in :extra-paths, so dev/user.clj will not load; add it"))
+    (when (or add-dev? add-test? add-malli-to-dev?)
+      (let [t (if (contains? data :aliases)
+                text
+                (z/root-string (-> (z/of-string text)
+                                   (z/append-child* (n/newlines 1))
+                                   (z/append-child* (n/spaces 1))
+                                   (z/append-child* (n/keyword-node :aliases))
+                                   (z/append-child* (n/spaces 1))
+                                   (z/append-child* (n/map-node [])))))
+            t (if add-dev? (add-alias t :dev (dev-alias (not has-malli?))) t)
+            t (if add-test? (add-alias t :test test-alias) t)
+            t (if add-malli-to-dev?
+                (z/root-string
+                 (let [dev-z (z/get (z/get (z/of-string t) :aliases) :dev)]
+                   (if-let [ed (z/get dev-z :extra-deps)]
+                     (z/assoc ed 'metosin/malli {:mvn/version "0.20.3"})
+                     (z/assoc dev-z :extra-deps {'metosin/malli {:mvn/version "0.20.3"}}))))
+                t)]
+        (when add-dev? (swap! created conj "deps.edn :dev alias"))
+        (when add-test? (swap! created conj "deps.edn :test alias"))
+        (when add-malli-to-dev? (swap! created conj "deps.edn malli in the :dev alias (for dev/user.clj)"))
+        t))))
+
+(let [arg (first *command-line-args*)
+      cwd (fs/canonicalize (fs/cwd))
+      dir (fs/canonicalize (if arg (fs/path cwd arg) cwd))
+      rel (str (fs/relativize root dir))]
+  (when (#{"-h" "--help"} arg)
+    (println "be-init [folder]: set up a sub-folder project like the root. See be-help be-init.")
+    (System/exit 0))
+  (when (or (= dir root) (str/blank? rel))
+    (complain-exit "this is the project root, which Initialize set up; use be-update here, and be-init in a sub-folder"))
+  (when (str/starts-with? rel "..")
+    (complain-exit dir " is outside the project " root))
+  (let [ext (or (extension-dir)
+                (complain-exit "the Clojure AI Pack (0.7.11 or later) is not installed in this container"))
+        tpl (fs/path ext "templates" "project")
+        sub (fs/path ext "templates" "subproject")
+        name (slug (str (fs/file-name dir)))
+        vars {"project-name" name "ns-root" name "ns-path" (str/replace name "-" "_")}
+        deps-file (fs/path dir "deps.edn")
+        fresh? (not (fs/exists? deps-file))]
+    (fs/create-dirs dir)
+    (if fresh?
+      (do (copy-if-missing (fs/path tpl "deps.edn") deps-file vars)
+          (copy-if-missing (fs/path tpl "src" "{{ns-path}}" "core.clj")
+                           (fs/path dir "src" (vars "ns-path") "core.clj") vars)
+          (copy-if-missing (fs/path tpl "test" "{{ns-path}}" "core_test.clj")
+                           (fs/path dir "test" (vars "ns-path") "core_test.clj") vars))
+      (when-let [patched (patch-deps (slurp (str deps-file)))]
+        (spit (str deps-file) patched)))
+    (copy-if-missing (fs/path tpl "dev" "user.clj") (fs/path dir "dev" "user.clj") vars)
+    (copy-if-missing (fs/path tpl "specs" "README.md") (fs/path dir "specs" "README.md") vars)
+    (when-not (copy-if-missing (fs/path sub "bb.edn") (fs/path dir "bb.edn") vars)
+      (let [tasks (try (:tasks (read-string (slurp (str (fs/path dir "bb.edn"))))) (catch Exception _ nil))]
+        (when-not (contains? tasks 'verify)
+          (swap! notes conj (str "bb.edn exists without a verify task; see " (fs/path sub "bb.edn") " for the pack's tasks")))))
+    (shell {:dir (str root) :out :string} "node" ".clojure-ai/repl-target.js" "add" rel)
+    (println (str "be-init: " rel (if fresh? " (new project)" " (existing project)")))
+    (if (seq @created)
+      (doseq [c @created] (println (str "  added    " c)))
+      (println "  nothing to add; already set up"))
+    (println (str "  REPL target registered: " rel))
+    (doseq [n @notes] (println (str "  note     " n)))
+    (println (str "Next: cd " rel " && be-debug   (then be-reload --watch, be-eval, bb verify)"))))

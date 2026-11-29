@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.11
+
+- `be-init [folder]`: sets up a sub-folder project like the root, so a project an agent creates in `app2/` works the same as the root: a starter `deps.edn` in an empty folder, or the `:dev` and `:test` aliases added to an existing one (formatting and comments kept); `dev/user.clj` with the REPL helpers; `bb.edn` with `bb verify` if there is none; `specs/`; and a Calva REPL target. Never overwrites a file; safe to rerun.
+- `be-eval [--ns NS] 'CODE'`: evaluates code in the running REPL of the project in the current folder. clojure-mcp's REPL is the root project's and can fail to connect; agents now use `be-eval` as their REPL check in sub-projects and whenever clojure-mcp is unavailable.
+- AGENTS.md: run `be-init` before writing code in a new sub-folder project; use `be-eval` rather than skipping the REPL check.
+- `be-reload`, `be-eval` and `be-init` ignore a `bb.edn` in the current folder (`bb --config /dev/null`), so a sub-project's own Babashka dependencies are never loaded or downloaded just to run them.
+
+## 0.7.10
+
+- Fix: Claude Code could not sign in after the 0.7.9 rebuild ("Failed to retrieve auth status after login") because the new `~/.claude` volume was owned by root. `onCreateCommand` now takes ownership of the volume folders before VS Code starts any extension; `post-create.sh` still repairs ownership inside them. Existing projects: merge `devcontainer.json.new`, or run `sudo chown -R vscode:vscode ~/.claude ~/.gemini` once.
+
 ## 0.7.9
 
 - Claude Code and Gemini CLI history, sign-in and settings survive container rebuilds: `~/.claude` and `~/.gemini` are Docker volumes (`clojure-ai-claude`, `clojure-ai-gemini`, shared by all Clojure AI projects, like the Maven cache), and `CLAUDE_CONFIG_DIR` points Claude Code at `~/.claude`, so `.claude.json` is kept there too. Existing projects get it in `devcontainer.json.new`; copy the current history out before the rebuild that adds the volumes (see the README).

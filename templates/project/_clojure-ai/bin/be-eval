@@ -1,0 +1,82 @@
+#!/usr/bin/env -S bb --config /dev/null
+;; be-eval [--ns NS] [--timeout SECONDS] 'CODE': evaluate Clojure in the
+;; running REPL of the project in this folder (the one be-debug started).
+;;
+;;   cd app && be-eval '(+ 1 2)'
+;;   cd app && be-eval --ns hello.web '(handle ctx {:request-method :get :uri "/"})'
+;;   echo '(user/exists? (quote clojure.string/join))' | be-eval -
+;;
+;; For agents: this is the REPL check when the clojure-mcp tools are not
+;; connected, or when the code lives in a sub-project (clojure-mcp's REPL is
+;; the root project's). Prints output and the value; exits 1 if the code throws.
+(require '[bencode.core :as b]
+         '[babashka.fs :as fs]
+         '[clojure.string :as str])
+
+(defn- port-file []
+  (loop [dir (fs/canonicalize (fs/cwd))]
+    (let [f (fs/path dir ".nrepl-port")]
+      (cond
+        (fs/exists? f) f
+        (fs/parent dir) (recur (fs/parent dir))
+        :else nil))))
+
+(defn- text [v]
+  (cond
+    (bytes? v) (String. ^bytes v "UTF-8")
+    (sequential? v) (mapv text v)
+    (map? v) (into {} (map (fn [[k x]] [(text k) (text x)])) v)
+    :else v))
+
+(defn- complain [& parts]
+  (binding [*out* *err*]
+    (println (apply str parts))))
+
+(defn- parse-args [args]
+  (loop [args args opts {:timeout 60}]
+    (case (first args)
+      "--ns" (recur (drop 2 args) (assoc opts :ns (second args)))
+      "--timeout" (recur (drop 2 args) (assoc opts :timeout (parse-long (second args))))
+      nil opts
+      (assoc opts :code (str/join " " args)))))
+
+(let [{:keys [ns timeout code]} (parse-args *command-line-args*)
+      ;; Only "-" reads stdin, so a call without code never waits for input.
+      code (if (= code "-") (slurp *in*) code)
+      f (port-file)]
+  (when (str/blank? code)
+    (complain "be-eval: no code given, e.g. be-eval '(+ 1 2)', or be-eval - to read it from stdin")
+    (System/exit 2))
+  (when-not f
+    (complain "be-eval: no .nrepl-port here or above; start the REPL with be-debug in this project first")
+    (System/exit 1))
+  (let [port (parse-long (str/trim (slurp (str f))))
+        failed (volatile! false)]
+    (try
+      (with-open [s (java.net.Socket. "localhost" (int port))]
+        (.setSoTimeout s (* 1000 timeout))
+        (let [out (.getOutputStream s)
+              in (java.io.PushbackInputStream. (.getInputStream s))]
+          (b/write-bencode out (cond-> {"op" "eval" "code" code "id" "be-eval"}
+                                 ns (assoc "ns" ns)))
+          (.flush out)
+          (loop []
+            (let [m (text (b/read-bencode in))
+                  status (set (get m "status"))]
+              (some-> (get m "out") print)
+              (when-let [e (get m "err")]
+                (binding [*out* *err*] (print e) (flush)))
+              (when-let [v (get m "value")] (println v))
+              (when (or (get m "ex") (status "eval-error") (status "namespace-not-found"))
+                (vreset! failed true)
+                (when (status "namespace-not-found")
+                  (complain "be-eval: namespace " ns " is not loaded; require it first")))
+              (flush)
+              (when-not (status "done") (recur))))))
+      (catch java.net.ConnectException _
+        (complain "be-eval: no REPL on port " port " (" f " is left over); start it with be-debug")
+        (System/exit 1))
+      (catch java.net.SocketTimeoutException _
+        (complain "be-eval: no answer within " timeout "s; the code may still be running in the REPL")
+        (System/exit 1)))
+    (System/exit (if @failed 1 0))))

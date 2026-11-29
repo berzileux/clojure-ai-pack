@@ -107,6 +107,12 @@ Then put `#dbg` before a `defn`, evaluate it (Alt+Enter), and trigger it, for ex
 
 Each reload restarts the app, so in-memory state such as logins resets unless it lives in a `defonce` in `dev/user.clj` and `go` passes it in. The template's `user` namespace has `^{:clojure.tools.namespace.repl/unload false}`, which keeps those `defonce`s through every reload; its docstring shows the pattern.
 
+## Sub-folder projects: be-init and be-eval
+
+Initialize sets up the project root. A project in a sub-folder, for example one an agent creates in `app2/`, starts with only what the agent wrote: no `:dev` alias, no `dev/user.clj`, no `bb verify`. `be-init` (in the folder, or `be-init app2` from the root) adds what is missing without overwriting anything: a starter project in an empty folder, or the `:dev` and `:test` aliases in an existing `deps.edn`, plus `dev/user.clj`, a `bb.edn` with `bb verify`, `specs/`, and a Calva REPL target. AGENTS.md tells agents to run it before writing code in a new sub-project.
+
+clojure-mcp gives agents the root project's REPL, and can fail to connect. `be-eval '(code)'` evaluates in the REPL of the project in the current folder (the one `be-debug` started) and exits 1 if the code throws, so agents keep checking code in the REPL in sub-projects and when clojure-mcp is unavailable.
+
 ## Team commands: scripts.d
 
 `scripts.d/` at the project root holds the team's own commands. Each executable file there is a command in every dev container terminal, from any folder, and `be-help` lists it with the description on its second line. To share a command, commit the file, or send it to a teammate to drop into their `scripts.d/`. No `bb.edn` edits, and `be-update` never changes the folder's contents. Agents are told (in AGENTS.md) to add commands here rather than to `bb.edn`. See `scripts.d/README.md` for the three rules a script follows.
