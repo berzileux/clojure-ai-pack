@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.16
+
+- `post-create.sh` installs the Claude Code CLI with Anthropic's native installer (one download into `~/.local/bin`; Claude Code updates itself from there) instead of `npm install -g`, which could stall for many minutes without output on a slow connection to the npm registry. npm remains the fallback if the native installer fails, and a failed install no longer stops the rest of the setup.
+
 ## 0.7.15
 
 Updates write `.new` files only when there is something for you to merge.

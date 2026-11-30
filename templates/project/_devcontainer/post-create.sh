@@ -101,9 +101,19 @@ if ! have github-mcp-server; then
 fi
 
 step "Claude Code CLI"
+# Anthropic's native installer: one download into ~/.local/bin, and Claude Code
+# updates itself from there. npm is only the fallback: its many registry
+# requests can stall silently on a slow connection.
+export PATH="$HOME/.local/bin:$PATH"
 if ! have claude; then
-  npm install -g @anthropic-ai/claude-code
+  if curl -fsSL --max-time 300 https://claude.ai/install.sh | bash; then
+    hash -r
+  else
+    echo "Native installer failed; trying npm (this can take a few minutes)."
+    npm install -g @anthropic-ai/claude-code || true
+  fi
 fi
+claude --version 2>/dev/null || echo "Claude Code CLI not installed; the VS Code panel still works. Retry: curl -fsSL https://claude.ai/install.sh | bash"
 
 step "Gemini CLI"
 if ! have gemini; then
