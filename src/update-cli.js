@@ -4,7 +4,7 @@
 // Command-line entry for be-update: brings the project at <root> up to this
 // installed pack's version.
 //
-//   node <extension>/src/update-cli.js <project-root>
+//   node <extension>/src/update-cli.js <project-root> [--adopt]
 
 const fs = require('fs');
 const path = require('path');
@@ -25,7 +25,8 @@ if (!root || !isProject(root)) {
 }
 
 try {
-  const { lines } = updateProject(TEMPLATES, path.resolve(root), PACK.version, process.env.PATH);
+  const adopt = process.argv.includes('--adopt');
+  const { lines } = updateProject(TEMPLATES, path.resolve(root), PACK.version, process.env.PATH, { adopt });
   console.log(lines.join('\n'));
 } catch (err) {
   process.stderr.write(`be-update: ${err.message}\n`);

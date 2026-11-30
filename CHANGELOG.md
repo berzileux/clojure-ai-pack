@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.15
+
+Updates write `.new` files only when there is something for you to merge.
+
+- Fingerprints: `.clojure-ai/manifest.json` records what the pack wrote and last offered for each config file (commit it). A config file nobody edited is replaced automatically. An edited one keeps your version and gets a `.new` only when the pack changed that file since it last offered it, so the same `.new` no longer comes back on every update. Initialize records fingerprints for new projects.
+- `.vscode/settings.json` is merged instead of copied: new settings added, settings you never changed follow the pack, settings you changed are kept (the pack's new default is mentioned once), REPL targets and your own settings untouched. No `settings.json.new` any more; a file with comments is left alone and reported.
+- `AGENTS.md`: the pack's rules sit between `clojure-ai-pack:begin`/`:end` markers and only that part is updated; add project rules after the end marker. An `AGENTS.md` from an earlier pack is wrapped in markers automatically when it still starts with the pack's text; anyone else's is never changed and gets an `AGENTS.md.new` holding the pack's section above their text.
+- `be-update --adopt`: after merging `.new` files by hand, records the merge and deletes them.
+- Projects from before 0.7.15 have no fingerprints, so their first update may still offer a `.new` for a file you edited; it says so. Merge once, run `be-update --adopt`, and later updates handle the file automatically.
+
 ## 0.7.14
 
 - Fix: `be-init` on an empty folder stopped after writing `deps.edn` ("templates/project/src/<name>/core.clj" not found). The pack fills in `{{...}}` placeholders in every file it copies into a project, including `be-init` itself, so the template folder name in the script became the project's name. The name is now built so it survives copying, and a test checks that no `be-` script changes when copied.

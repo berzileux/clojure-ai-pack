@@ -22,16 +22,22 @@ TXT
       ;;
     be-update)
       cat <<'TXT'
-be-update
+be-update [--adopt]
   Brings this project up to the pack version installed in this container.
   Runs from any folder; finds the project root itself.
-    pack scripts (post-create.sh, doctor.sh, repl-target.js, hooks)  replaced
-    config you may have edited (bb.edn, deps.edn, devcontainer.json,
-      .vscode/settings.json, AGENTS.md, ...)  kept; new version written as <file>.new
-    your code (src, test, dev, specs)  never touched
-  The be- commands update in place and work straight away. Run
-  bash .devcontainer/post-create.sh only when be-update says the dev
-  container scripts changed. Merge or delete any .new files it lists.
+    pack scripts (be- commands, post-create.sh, hooks)   replaced
+    config files you never edited (bb.edn, devcontainer.json, ...)
+                                                         replaced
+    .vscode/settings.json   merged: new settings added, your values and
+                            REPL targets kept (a changed default is reported)
+    AGENTS.md               only the pack's marked section is replaced;
+                            your rules after the end marker are kept
+    config files you edited  kept; <file>.new written only when the pack
+                             changed that file too
+    your code (src, test, dev, specs)                    never touched
+  After merging a .new by hand, run be-update --adopt: the pack records the
+  merge and stops offering that version. Fingerprints live in
+  .clojure-ai/manifest.json; commit it.
 TXT
       ;;
     be-run)

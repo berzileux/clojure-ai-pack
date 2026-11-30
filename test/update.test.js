@@ -143,3 +143,147 @@ test('be-init and be-eval are managed commands, and the sub-project template shi
   }
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'templates', 'subproject', 'bb.edn')));
 });
+
+// ---- 0.7.15: fingerprints, settings merge, AGENTS.md section ----
+
+function freshProject(name = 'fp-app') {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-'));
+  const root = path.join(parent, name);
+  fs.mkdirSync(root);
+  const vars = up.projectVars(root, PACK_VERSION);
+  copyTree(TEMPLATE, root, vars);
+  up.recordBaseline(TEMPLATE, root, vars);
+  return { root, p: (rel) => path.join(root, ...rel.split('/')), vars };
+}
+
+// A template directory that is the current one with some files changed.
+function changedTemplate(edits) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tpl-'));
+  fs.cpSync(TEMPLATE, dir, { recursive: true });
+  for (const [rel, fn] of Object.entries(edits)) {
+    const f = path.join(dir, ...rel.split('/'));
+    fs.writeFileSync(f, fn(fs.readFileSync(f, 'utf8')));
+  }
+  return dir;
+}
+
+test('an untouched config file follows the template; an edited one gets .new only when the template changed', () => {
+  const { root, p } = freshProject();
+  const tpl = changedTemplate({ 'bb.edn': (t) => t.replace('The gate:', 'The single gate:') });
+  // untouched bb.edn: replaced, no .new
+  let s = up.updateProject(tpl, root, PACK_VERSION);
+  assert.ok(s.replaced.includes('bb.edn'));
+  assert.match(fs.readFileSync(p('bb.edn'), 'utf8'), /The single gate:/);
+  assert.ok(!fs.existsSync(p('bb.edn.new')));
+  // user edits it; template unchanged since: kept quietly, no .new
+  fs.writeFileSync(p('bb.edn'), fs.readFileSync(p('bb.edn'), 'utf8') + ';; mine\n');
+  s = up.updateProject(tpl, root, PACK_VERSION);
+  assert.deepStrictEqual(s.newCopies, []);
+  assert.ok(!fs.existsSync(p('bb.edn.new')));
+  assert.match(fs.readFileSync(p('bb.edn'), 'utf8'), /;; mine/);
+  // template changes again: now a .new, user's file untouched
+  const tpl2 = changedTemplate({ 'bb.edn': (t) => t.replace('The gate:', 'The one gate:') });
+  s = up.updateProject(tpl2, root, PACK_VERSION);
+  assert.deepStrictEqual(s.newCopies, ['bb.edn']);
+  assert.match(fs.readFileSync(p('bb.edn'), 'utf8'), /;; mine/);
+});
+
+test('settings.json is merged: REPL targets and user values kept, new keys added, untouched values follow', () => {
+  const { root, p } = freshProject('merge-app');
+  const file = p('.vscode/settings.json');
+  const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+  doc['calva.replConnectSequences'].push({ name: 'app (deps.edn)', projectType: 'deps.edn', projectRootPath: ['app'] });
+  doc['editor.fontSize'] = 15;
+  doc['files.exclude']['**/.cpcache'] = false; // user changed a pack value
+  fs.writeFileSync(file, JSON.stringify(doc, null, 2));
+  const tpl = changedTemplate({
+    '_vscode/settings.json': (t) => {
+      const d = JSON.parse(t);
+      d['calva.evalOnSave'] = true; // new key
+      d['files.exclude']['**/.cpcache'] = 'changed'; // user's value must win
+      d['files.exclude']['**/.lsp/.cache'] = false; // untouched by user: follows
+      d['calva.replConnectSequences'][0].menuSelections.cljAliases = ['dev', 'test']; // root sequence, untouched: follows
+      return JSON.stringify(d, null, 2);
+    },
+  });
+  const s = up.updateProject(tpl, root, PACK_VERSION);
+  const after = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.ok(!fs.existsSync(file + '.new'));
+  assert.strictEqual(after['calva.evalOnSave'], true);
+  assert.strictEqual(after['editor.fontSize'], 15);
+  assert.strictEqual(after['files.exclude']['**/.cpcache'], false);
+  assert.strictEqual(after['files.exclude']['**/.lsp/.cache'], false);
+  const seqs = after['calva.replConnectSequences'];
+  assert.ok(seqs.some((x) => x.name === 'app (deps.edn)'), 'REPL target kept');
+  assert.deepStrictEqual(seqs.find((x) => x.name === 'merge-app (deps.edn)').menuSelections.cljAliases, ['dev', 'test']);
+  assert.ok(s.lines.some((l) => /kept your value of files\.exclude\/\*\*\/\.cpcache/.test(l)));
+  // reported once only
+  const again = up.updateProject(tpl, root, PACK_VERSION);
+  assert.ok(!again.lines.some((l) => /kept your value/.test(l)));
+  assert.ok(again.lines.includes('Already up to date.'));
+});
+
+test('settings.json with comments is left alone and reported', () => {
+  const { root, p } = freshProject('jsonc-app');
+  fs.writeFileSync(p('.vscode/settings.json'), '{\n  // mine\n  "a": 1\n}\n');
+  const tpl = changedTemplate({ '_vscode/settings.json': (t) => t.replace('"files.exclude"', '"calva.x": 1,\n  "files.exclude"') });
+  const s = up.updateProject(tpl, root, PACK_VERSION);
+  assert.match(fs.readFileSync(p('.vscode/settings.json'), 'utf8'), /\/\/ mine/);
+  assert.ok(s.lines.some((l) => /could not merge \(not plain JSON/.test(l)));
+});
+
+test('AGENTS.md: only the pack section changes; old unmarked pack text is migrated; foreign text gets a .new', () => {
+  const { root, p } = freshProject('agents-app');
+  const file = p('AGENTS.md');
+  fs.appendFileSync(file, '\n- Always greet in Tagalog.\n');
+  const tpl = changedTemplate({ 'AGENTS.md': (t) => t.replace('## Tests', '## Tests and checks') });
+  let s = up.updateProject(tpl, root, PACK_VERSION);
+  let text = fs.readFileSync(file, 'utf8');
+  assert.match(text, /## Tests and checks/);
+  assert.match(text, /Always greet in Tagalog/);
+  assert.ok(!fs.existsSync(file + '.new'));
+  assert.ok(s.lines.some((l) => /pack's section was updated/.test(l)));
+
+  // a project from an earlier pack: the pack text without markers, plus a rule
+  const { merge } = { merge: require('../src/lib/merge') };
+  const block = merge.splitSection(fs.readFileSync(path.join(TEMPLATE, 'AGENTS.md'), 'utf8')).block;
+  const inner = up.projectVars ? block.slice(block.indexOf('\n') + 1, block.length - merge.END.length) : '';
+  const old = freshProject('old-agents');
+  const rendered = require('../src/lib/scaffold').render(inner, old.vars);
+  fs.writeFileSync(old.p('AGENTS.md'), rendered + '\n- Project rule.\n');
+  s = up.updateProject(TEMPLATE, old.root, PACK_VERSION);
+  text = fs.readFileSync(old.p('AGENTS.md'), 'utf8');
+  assert.ok(text.startsWith(merge.BEGIN));
+  assert.match(text, /clojure-ai-pack:end -->\n\n- Project rule\./);
+  assert.ok(!fs.existsSync(old.p('AGENTS.md.new')));
+
+  // someone else's AGENTS.md: untouched, .new = pack section + their text
+  const other = freshProject('other-agents');
+  // a project another tool set up: Initialize kept their file, so no fingerprint
+  fs.writeFileSync(other.p('AGENTS.md'), '# Our rules\n\nUse tabs.\n');
+  fs.rmSync(other.p('.clojure-ai/manifest.json'));
+  up.updateProject(TEMPLATE, other.root, PACK_VERSION);
+  assert.strictEqual(fs.readFileSync(other.p('AGENTS.md'), 'utf8'), '# Our rules\n\nUse tabs.\n');
+  const offered = fs.readFileSync(other.p('AGENTS.md.new'), 'utf8');
+  assert.ok(offered.startsWith(merge.BEGIN));
+  assert.ok(offered.endsWith('# Our rules\n\nUse tabs.\n'));
+});
+
+test('a fresh project records fingerprints and the first update leaves no .new files', () => {
+  const { root } = freshProject('baseline-app');
+  assert.ok(fs.existsSync(path.join(root, '.clojure-ai', 'manifest.json')));
+  const s = up.updateProject(TEMPLATE, root, PACK_VERSION);
+  assert.deepStrictEqual(s.newCopies, []);
+});
+
+test('--adopt records a hand merge: no .new now, and none until the template changes', () => {
+  const { root, p } = oldProject();
+  const first = up.updateProject(TEMPLATE, root, PACK_VERSION);
+  assert.ok(first.newCopies.includes('bb.edn'));
+  const adopted = up.updateProject(TEMPLATE, root, PACK_VERSION, undefined, { adopt: true });
+  assert.ok(adopted.lines.some((l) => /Recorded as already merged/.test(l)));
+  assert.ok(!fs.existsSync(p('bb.edn.new')));
+  const again = up.updateProject(TEMPLATE, root, PACK_VERSION);
+  assert.deepStrictEqual(again.newCopies, []);
+  assert.strictEqual(fs.readFileSync(p('bb.edn'), 'utf8'), '{:tasks {mine {:task (println "mine")}}}\n');
+});

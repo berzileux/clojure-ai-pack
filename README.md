@@ -61,10 +61,12 @@ Install the new `.vsix`, then run **Update project files** (sidebar, shown first
 | Kind of file | Examples | What happens |
 |---|---|---|
 | Pack scripts | the `be-` commands in `.clojure-ai/bin`, `.devcontainer/post-create.sh`, `doctor.sh`, `.clojure-ai/repl-target.js`, hook scripts, `.clojure-ai/version` | Replaced with the new version |
-| Config you may have edited | `devcontainer.json`, `bb.edn`, `deps.edn`, `.vscode/settings.json`, `AGENTS.md`, `.mcp.json`, … | Added if missing; if yours differs, the new version is written beside it as `<file>.new` to merge by hand. Yours is never overwritten |
+| Config you may have edited | `devcontainer.json`, `bb.edn`, `deps.edn`, `.mcp.json`, … | Added if missing. Replaced if you never edited it (the pack keeps fingerprints in `.clojure-ai/manifest.json`; commit it). If you edited it, yours is kept, and the pack's version is written beside it as `<file>.new` only when the pack changed that file since it last offered it |
+| `.vscode/settings.json` | | Merged key by key, never a `.new`: new settings are added, a setting you never changed follows the pack, a setting you changed is kept (and the pack's new default is mentioned once). REPL targets and your own settings are never touched. A file with comments is left alone and reported |
+| `AGENTS.md` | | Only the part between the `clojure-ai-pack:begin` and `:end` markers is replaced; your rules after the end marker are kept. An `AGENTS.md` from before 0.7.15 is wrapped in markers automatically if it still starts with the pack's text; anyone else's gets an `AGENTS.md.new` with the pack's section above their text, unchanged |
 | Your code | `src/`, `test/`, `dev/`, `specs/` | Never touched, not even to restore a deleted file |
 
-The `be-` commands are pack scripts too, so they update in place. Only when `be-update` reports that dev container scripts changed do you run `bash .devcontainer/post-create.sh` (or rebuild). Delete each `.new` file once merged.
+The `be-` commands are pack scripts too, so they update in place. Only when `be-update` reports that dev container scripts changed do you run `bash .devcontainer/post-create.sh` (or rebuild). After merging a `.new` by hand, run `be-update --adopt`: it records the merge, deletes the `.new`, and the pack stops offering that version.
 
 **Upgrading from 0.5.x:** run `be-update` once with 0.6.0 installed, then `bash .devcontainer/post-create.sh` once, then open a new terminal. That puts `.clojure-ai/bin` on PATH and removes the old copies from `~/.local/bin`. After that, `be-update` alone is enough.
 

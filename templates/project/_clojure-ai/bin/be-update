@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-# be-update: bring this project's files up to the pack version installed here.
-# Pack scripts (including these be- commands) are replaced, config you may have
-# edited gets a <file>.new beside it, and src, test, dev, specs are never touched.
+# be-update [--adopt]: bring this project's files up to the pack version
+# installed here. Pack scripts (including these be- commands) are replaced.
+# Config files you never edited follow the pack; .vscode/settings.json is
+# merged key by key; in AGENTS.md only the pack's marked section changes. A
+# config file you edited gets <file>.new beside it only when the pack changed
+# it too. --adopt records that you merged those by hand. src, test, dev and
+# specs are never touched.
 #
 # The whole body is one { ... } block, so bash reads all of it before running
 # any of it: the update may replace this very file while it runs.
@@ -14,7 +18,7 @@
     exit 1
   fi
   status=0
-  node "$ext/src/update-cli.js" "$ROOT" || status=$?
+  node "$ext/src/update-cli.js" "$ROOT" "$@" || status=$?
   # Files written from Windows (for example by the sidebar's Update project
   # files) may arrive without the executable bit; set it on every command.
   for cmd in "$ROOT"/.clojure-ai/bin/be-*; do

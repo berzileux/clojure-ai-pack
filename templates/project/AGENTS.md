@@ -1,3 +1,4 @@
+<!-- clojure-ai-pack:begin. be-update replaces everything up to the end marker; add your own rules after it. -->
 # Agent steering: {{project-name}}
 
 Rules for any AI agent working in this repository. Humans can read them too.
@@ -115,3 +116,8 @@ Then, inside the sub-folder:
 - To add a command, create one executable file in `scripts.d/` at the project root, following `scripts.d/README.md`: the file name is the command, line 1 is `#!/usr/bin/env bb`, line 2 is a `;;` description, then `chmod +x`. It is then a command in every terminal and listed by `be-help`, and the team can share it by copying the file.
 - Do not create `be-` commands; that prefix belongs to the pack. Check `be-help` first: the command may already exist (for example `be-reload`).
 - Only change `bb.edn` if the user explicitly asks for that file to change.
+<!-- clojure-ai-pack:end -->
+
+## This project's rules
+
+Add rules for this project here, below the end marker. `be-update` never changes this part.

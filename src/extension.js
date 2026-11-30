@@ -11,7 +11,7 @@ const { AgentPanel } = require('./panel');
 // The same module the project's be-add-debug / be-remove-debug commands and
 // bb add-debug / remove-debug tasks run.
 const replTarget = require('../templates/project/_clojure-ai/repl-target');
-const { updateProject: runUpdate } = require('./lib/update');
+const { updateProject: runUpdate, recordBaseline } = require('./lib/update');
 const debugMarker = require('./lib/debug-marker');
 const { makeAddMcpServer, makeRemoveMcpServer, configuredServers } = require('./mcp-commands');
 
@@ -101,6 +101,9 @@ async function initProject() {
     'pack-version': PACK.version,
   };
   const result = copyTree(path.join(TEMPLATES, 'project'), root, vars);
+  // Fingerprints of the files just written, so the first update can tell
+  // untouched files from edited ones.
+  recordBaseline(path.join(TEMPLATES, 'project'), root, vars);
   report(`Initialized agent-ready project in ${root}`, result);
   if (panel) {
     panel.refresh();
