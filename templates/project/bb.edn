@@ -1,8 +1,14 @@
 {:deps {dev.weavejester/cljfmt {:mvn/version "0.16.6"}}
 
  :tasks
- {:requires ([clojure.string :as str]
+ {:requires ([babashka.fs :as fs]
+             [clojure.string :as str]
              [cljfmt.tool :as fmt])
+
+  ;; Code folders that exist. resources/ is included so ClojureScript served
+  ;; from it (resources/public/**/*.cljs, e.g. with Scittle) is linted and
+  ;; format-checked too.
+  :init (def code-paths (filterv fs/directory? ["src" "test" "dev" "resources"]))
 
   ;; Replaces bb's built-in `bb repl` (a Babashka REPL) on purpose: in this
   ;; project `bb repl` starts the project's nREPL for Calva and agents.
@@ -15,13 +21,13 @@
                       (shell "clj-kondo" "--lint" cp "--dependencies" "--parallel" "--copy-configs"))}
 
   lint       {:doc  "Static analysis: syntax, undefined vars, wrong arity"
-              :task (shell "clj-kondo --lint src test dev --fail-level error")}
+              :task (when (seq code-paths) (apply shell "clj-kondo" "--lint" (concat code-paths ["--fail-level" "error"])))}
 
   fmt-check  {:doc  "Fail if any file is not formatted"
-              :task (fmt/check {:paths ["src" "test" "dev"]})}
+              :task (fmt/check {:paths code-paths})}
 
   fmt        {:doc  "Format all files in place"
-              :task (fmt/fix {:paths ["src" "test" "dev"]})}
+              :task (fmt/fix {:paths code-paths})}
 
   test       {:doc  "Example and property tests in a fresh JVM"
               :task (clojure "-X:test")}

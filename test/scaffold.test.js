@@ -155,3 +155,15 @@ test('makeExecutable reports a refused chmod instead of throwing', () => {
     fs.chmodSync = orig;
   }
 });
+
+test('be- scripts are not changed by placeholder rendering when copied into a project', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const { render } = require('../src/lib/scaffold');
+  const vars = { 'project-name': 'clojure3', 'ns-root': 'clojure3', 'ns-path': 'clojure3', 'pack-version': '9.9.9' };
+  const bin = path.join(__dirname, '..', 'templates', 'project', '_clojure-ai', 'bin');
+  for (const f of fs.readdirSync(bin)) {
+    const text = fs.readFileSync(path.join(bin, f), 'utf8');
+    assert.strictEqual(render(text, vars), text, `${f} would change when copied`);
+  }
+});

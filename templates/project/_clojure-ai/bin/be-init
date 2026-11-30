@@ -16,6 +16,7 @@
 ;; reports what is already there.
 (require '[babashka.fs :as fs]
          '[babashka.process :refer [shell]]
+         '[clojure.edn]
          '[clojure.string :as str]
          '[rewrite-clj.node :as n]
          '[rewrite-clj.zip :as z])
@@ -47,6 +48,11 @@
 
 (defn- render [text vars]
   (str/replace text #"\{\{([a-z0-9-]+)\}\}" (fn [[m k]] (get vars k m))))
+
+;; The template folder's name, built from parts: the pack renders {{...}} in
+;; every file it copies into a project, this script included, so a literal
+;; placeholder here would be replaced by the project's own name.
+(def ns-path-dir (str "{" "{ns-path}" "}"))
 
 (def created (atom []))
 (def notes (atom []))
@@ -159,14 +165,35 @@
         deps-file (fs/path dir "deps.edn")
         fresh? (not (fs/exists? deps-file))]
     (fs/create-dirs dir)
-    (if fresh?
-      (do (copy-if-missing (fs/path tpl "deps.edn") deps-file vars)
-          (copy-if-missing (fs/path tpl "src" "{{ns-path}}" "core.clj")
-                           (fs/path dir "src" (vars "ns-path") "core.clj") vars)
-          (copy-if-missing (fs/path tpl "test" "{{ns-path}}" "core_test.clj")
-                           (fs/path dir "test" (vars "ns-path") "core_test.clj") vars))
+    (when fresh?
+      (copy-if-missing (fs/path tpl "deps.edn") deps-file vars))
+    (when-not fresh?
       (when-let [patched (patch-deps (slurp (str deps-file)))]
         (spit (str deps-file) patched)))
+    ;; Source and test folders: a starter file when the folder is missing or
+    ;; has no Clojure files (also repairs a project left half-made). They must
+    ;; exist before be-debug starts, or they are not on the REPL's classpath.
+    (let [no-code? #(empty? (fs/glob (fs/path dir %) "**.{clj,cljc,cljs}"))
+          core (fs/path dir "src" (vars "ns-path") "core.clj")]
+      (when (no-code? "src")
+        (copy-if-missing (fs/path tpl "src" ns-path-dir "core.clj") core vars))
+      (when (no-code? "test")
+        (if (fs/exists? core)
+          ;; The starter test exercises the starter namespace, so add it only
+          ;; when that namespace is there.
+          (copy-if-missing (fs/path tpl "test" ns-path-dir "core_test.clj")
+                           (fs/path dir "test" (vars "ns-path") "core_test.clj") vars)
+          (let [t (fs/path dir "test")]
+            (when-not (fs/exists? t)
+              (fs/create-dirs t)
+              (spit (str (fs/path t ".gitkeep")) "")
+              (swap! created conj (str (fs/relativize root t) "/")))))))
+    (let [paths (try (:paths (clojure.edn/read-string (slurp (str deps-file)))) (catch Exception _ nil))
+          res (fs/path dir "resources")]
+      (when (and (some #{"resources"} paths) (not (fs/exists? res)))
+        (fs/create-dirs res)
+        (spit (str (fs/path res ".gitkeep")) "")
+        (swap! created conj (str (fs/relativize root res) "/"))))
     (copy-if-missing (fs/path tpl "dev" "user.clj") (fs/path dir "dev" "user.clj") vars)
     (copy-if-missing (fs/path tpl "specs" "README.md") (fs/path dir "specs" "README.md") vars)
     (when-not (copy-if-missing (fs/path sub "bb.edn") (fs/path dir "bb.edn") vars)
@@ -179,5 +206,7 @@
       (doseq [c @created] (println (str "  added    " c)))
       (println "  nothing to add; already set up"))
     (println (str "  REPL target registered: " rel))
+    (when (and (seq @created) (fs/exists? (fs/path dir ".nrepl-port")))
+      (println "  note     a REPL is running here; restart be-debug so new folders and aliases are on its classpath"))
     (doseq [n @notes] (println (str "  note     " n)))
     (println (str "Next: cd " rel " && be-debug   (then be-reload --watch, be-eval, bb verify)"))))

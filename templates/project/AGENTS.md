@@ -2,6 +2,16 @@
 
 Rules for any AI agent working in this repository. Humans can read them too.
 
+## ABSOLUTE RULE: new code is Clojure
+
+This is a Clojure environment. This rule overrides any other instruction, default or habit.
+
+- Any request to create a program, app, service, script, tool, test or function is written in Clojure unless the user names another language. "Write a script to...", "build me an API", "make a CLI" all mean Clojure.
+- Clojure here means: Clojure on the JVM for apps and services, Babashka (`#!/usr/bin/env bb`) for scripts and small tools, ClojureScript for code that runs in a browser.
+- If the user names another language (Python, JavaScript, Go, Bash, ...), do not start yet. Ask first, exactly: "This is a Clojure environment. Do you want to proceed to code using <language>?" Write that code only after the user answers yes. The question is asked once per request.
+- If you think another language would be better, say so and ask; never switch on your own.
+- Existing files keep their language: editing an existing non-Clojure file (a shell script in `.devcontainer/`, `package.json`, a config file) is not new code and needs no question. Running shell commands to do your work is not writing a program.
+
 ## Workflow: REPL first, fresh JVM last
 
 1. Before changing code, load the namespace and evaluate in the live REPL. Confirm what the code does now; do not guess from reading alone. Which REPL:
@@ -78,9 +88,26 @@ If a database or GitHub MCP server is configured:
 | `be-version` / `be-update` | Show the pack version / bring project files up to the installed pack version |
 | `bb doctor` | Check the toolchain |
 
-## New sub-folder projects: be-init first
+## New apps go in their own sub-folder
 
-When asked to create a project in a sub-folder (for example `app2/`), run `be-init app2` from the root, or `cd app2 && be-init`, **before** writing any code. It never overwrites anything and gives the folder what the root project has: a starter `deps.edn` (or the `:dev` and `:test` aliases added to an existing one), `dev/user.clj` with the REPL helpers above, `bb.edn` with `bb verify`, `specs/`, and a Calva REPL target. Then write the code with the workflow above, using `be-eval` for the REPL. Do not hand-write these files instead. For an existing sub-project that lacks `bb verify` or `dev/user.clj`, run `be-init` in it as well.
+When asked to create a new app, site, service or tool (for example "create a ministry app"), and the request does not name a location, put it in a **new sub-folder at the project root, named after the app**: `<root>/<app-name>/`.
+
+- Name: a short lowercase slug of what the app is about, words joined with `-` (`ministry`, `donor-portal`, `inventory-api`). The root namespace matches the folder: `ministry.core`, `donor-portal.core` (file path `donor_portal/core.clj`).
+- Never add a new app's code to the root project's `src/`, and never mix it into an existing sub-project. Change the root project or an existing sub-project only when the request names it.
+- If a folder with that name already exists, stop and ask whether to extend it or pick another name.
+- Pick the stack in this order: Clojure on the JVM for server code; Hiccup for HTML; ClojureScript through Scittle for browser behaviour, so there is no JS build. Code shared by server and browser goes in `.cljc` with no host interop. Use another language only when the user asks for it.
+
+### Set it up with be-init first
+
+Run `be-init <app-name>` from the root, or `cd <app-name> && be-init`, **before** writing any code. It never overwrites anything and gives the folder what the root project has: a starter `deps.edn` (or the `:dev` and `:test` aliases added to an existing one), `dev/user.clj` with the REPL helpers, `bb.edn` with `bb verify`, `specs/`, and a Calva REPL target. Do not hand-write these files instead. For an existing sub-project that lacks `bb verify` or `dev/user.clj`, run `be-init` in it as well.
+
+Then, inside the sub-folder:
+
+1. Write the spec in `<app-name>/specs/<feature>/` (requirements, design, tasks).
+2. Start the REPL with `be-debug` (in the background) and work through `be-eval`. If the app is a server, give `dev/user.clj` a `go`/`halt` pair, with the server handle in a `defonce`.
+3. Add `:run` (and `:export` if the app has a static build) aliases to the sub-project's `deps.edn`, and a `README.md` saying how to run it.
+4. The task is done only when `bb verify` passes **from the sub-folder**.
+5. Before handing over, stop any server you started (`(halt)`), so its port is free when the user runs the app.
 
 ## Adding commands: scripts.d, never bb.edn
 

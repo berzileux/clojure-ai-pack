@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.14
+
+- Fix: `be-init` on an empty folder stopped after writing `deps.edn` ("templates/project/src/<name>/core.clj" not found). The pack fills in `{{...}}` placeholders in every file it copies into a project, including `be-init` itself, so the template folder name in the script became the project's name. The name is now built so it survives copying, and a test checks that no `be-` script changes when copied.
+- `be-init` repairs half-made projects: when `src/` or `test/` has no Clojure files it adds the starter namespace (and its test only when that namespace is there), or an empty `test/`, and creates `resources/` when `deps.edn` lists it. These folders must exist before `be-debug` starts, or they are not on the REPL's classpath; `be-init` now says to restart `be-debug` when it adds folders while a REPL is running.
+- `bb lint`, `bb fmt-check` and `bb fmt` (root and sub-project templates) also cover `resources/`, so ClojureScript served from it (for example with Scittle) is checked by `bb verify`; folders that do not exist are skipped. Existing projects get this in `bb.edn.new`.
+- Dev container: `MCP_TIMEOUT=60000`. clojure-mcp starts two JVMs and could miss Claude Code's default 30-second MCP startup limit (`CONNECT_TIMEOUT`). Existing projects: merge `devcontainer.json.new` and rebuild.
+- AGENTS.md: "New apps go in their own sub-folder" replaces "New sub-folder projects: be-init first". A new app goes in `<root>/<app-name>/` named after the app, never into the root `src/` or another sub-project; an existing folder of that name means asking first; stack order Clojure, Hiccup, ClojureScript through Scittle, shared code in `.cljc`; then `be-init`, spec, `be-debug`/`be-eval`, `:run` alias and README, `bb verify` from the sub-folder, and stopping any started server before handing over.
+
+- AGENTS.md (read by Claude Code through CLAUDE.md, and by Gemini CLI) opens with an absolute rule: any request for new code is Clojure (JVM apps, Babashka scripts, ClojureScript in the browser) unless the user names another language; then the agent first asks "This is a Clojure environment. Do you want to proceed to code using <language>?" and waits for a yes. Existing non-Clojure files are edited in their own language. Existing projects get it in `AGENTS.md.new` after `be-update`.
+
 ## 0.7.13
 
 - `be-run [name] [-- args]`: runs an app without remembering its alias. Apps are `deps.edn` aliases with `:main-opts` or `:exec-fn` (not `:dev`, `:test`, `:nrepl`, `:build`), from the project in the current folder, or from every project at the root (hidden, `node_modules` and `target` folders skipped). One app runs straight away; several get a numbered menu, or, without a terminal, a list and exit code 2. Pick by alias (`web`) or project and alias (`app/web`); arguments after `--` go to the app.

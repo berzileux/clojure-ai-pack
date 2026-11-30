@@ -13,7 +13,8 @@
   "onCreateCommand": "sudo chown vscode:vscode /home/vscode/.claude /home/vscode/.gemini /home/vscode/.m2 /home/vscode/.gitlibs",
   "postCreateCommand": "bash .devcontainer/post-create.sh",
   "containerEnv": {
-    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
+    "MCP_TIMEOUT": "60000"
   },
   "remoteEnv": {
     "PATH": "${containerWorkspaceFolder}/.clojure-ai/bin:${containerEnv:PATH}:/home/vscode/.local/bin:${containerWorkspaceFolder}/scripts.d"
