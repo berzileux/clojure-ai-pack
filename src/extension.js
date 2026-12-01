@@ -13,6 +13,7 @@ const { AgentPanel } = require('./panel');
 const replTarget = require('../templates/project/_clojure-ai/repl-target');
 const { updateProject: runUpdate, recordBaseline } = require('./lib/update');
 const debugMarker = require('./lib/debug-marker');
+const { checkInitTarget } = require('./lib/init-guard');
 const { makeAddMcpServer, makeRemoveMcpServer, configuredServers } = require('./mcp-commands');
 
 const TEMPLATES = path.join(__dirname, '..', 'templates');
@@ -87,9 +88,57 @@ function runInTerminal(name, root, text, env) {
 
 // Project commands
 
+// Initialize only in an empty folder; see lib/init-guard.js.
+async function initTargetAllowed(root) {
+  const check = checkInitTarget(root);
+  if (check.ok) {
+    return true;
+  }
+  if (check.reason === 'initialized') {
+    const choice = await vscode.window.showInformationMessage(
+      'Clojure AI: this folder is already a Clojure AI project. To bring its files up to date, use Update project files.',
+      'Update project files'
+    );
+    if (choice) {
+      await vscode.commands.executeCommand('clojureAiPack.updateProject');
+    }
+    return false;
+  }
+  const why =
+    check.reason === 'protected'
+      ? `${root} is a home folder or a drive root.`
+      : `${root} is not empty: ${check.entries.slice(0, 5).join(', ')}${check.entries.length > 5 ? `, and ${check.entries.length - 5} more` : ''}.`;
+  const choice = await vscode.window.showWarningMessage(
+    `Clojure AI: Initialize only sets up an empty folder, so it never mixes the pack's files into existing work. ${why}`,
+    {
+      modal: true,
+      detail:
+        'Create a new empty folder (a fresh clone with only README, LICENSE or .gitignore is fine) and open it. ' +
+        'To bring an existing Clojure project in, put it in a sub-folder of a Clojure AI project and run be-init there.',
+    },
+    'Open an empty folder…'
+  );
+  if (choice) {
+    const picked = await vscode.window.showOpenDialog({
+      canSelectFolders: true,
+      canSelectFiles: false,
+      canSelectMany: false,
+      openLabel: 'Open this folder',
+      title: 'Choose or create an empty folder for the new project',
+    });
+    if (picked && picked[0]) {
+      await vscode.commands.executeCommand('vscode.openFolder', picked[0]);
+    }
+  }
+  return false;
+}
+
 async function initProject() {
   const root = await workspaceRoot();
   if (!root) {
+    return;
+  }
+  if (!(await initTargetAllowed(root))) {
     return;
   }
   const name = toSlug(path.basename(root)) || 'app';

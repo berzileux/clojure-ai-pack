@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.19
+
+- Safety: Initialize Agent-Ready Project only sets up an empty folder. A folder with other content (it lists what is there), a home folder, a folder above it or a drive root is refused, with a button to open an empty folder instead; a fresh clone holding only README, LICENSE, .gitignore, .git or .vscode still counts as empty. An existing Clojure AI project points to Update project files. Existing Clojure code goes in a sub-folder of a Clojure AI project, set up with `be-init`.
+
 ## 0.7.18
 
 - `agentcache/` file names follow `<type>-<topic>-<yyyy-mm-dd>.md`, with type `kb`, `note`, `issue`, `pattern`, `rule` or `other` (anything that fits none of the others), and the creation date; `agentcache/README.md` explains each type in a table. Agents ignore every other file there (apart from README.md and INDEX.md), so drafts can sit in the folder safely. `rule-` files stay people-only. Existing projects: the AGENTS.md section updates itself; `agentcache/README.md` is yours once created, so copy the new one from a fresh project or delete yours and run `be-update` to get it.
