@@ -287,3 +287,17 @@ test('--adopt records a hand merge: no .new now, and none until the template cha
   assert.deepStrictEqual(again.newCopies, []);
   assert.strictEqual(fs.readFileSync(p('bb.edn'), 'utf8'), '{:tasks {mine {:task (println "mine")}}}\n');
 });
+
+test('agentcache is seeded once and then left to the team; CLAUDE.md loads its index', () => {
+  const { root, p } = freshProject('cache-app');
+  assert.ok(fs.existsSync(p('agentcache/README.md')));
+  assert.ok(fs.existsSync(p('agentcache/INDEX.md')));
+  assert.match(fs.readFileSync(p('CLAUDE.md'), 'utf8'), /@agentcache\/INDEX\.md/);
+  fs.writeFileSync(p('agentcache/INDEX.md'), '- [note] port.md: port 8090 stays busy\n');
+  fs.writeFileSync(p('agentcache/port.md'), '---\ntype: note\n---\n');
+  const s = up.updateProject(TEMPLATE, root, PACK_VERSION);
+  assert.strictEqual(fs.readFileSync(p('agentcache/INDEX.md'), 'utf8'), '- [note] port.md: port 8090 stays busy\n');
+  assert.ok(!fs.existsSync(p('agentcache/INDEX.md.new')));
+  assert.deepStrictEqual(s.newCopies, []);
+  assert.strictEqual(up.kindOf('agentcache/anything.md'), 'seed');
+});

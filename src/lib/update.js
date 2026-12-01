@@ -11,7 +11,7 @@
 //            offered, the new version is written beside them as <file>.new
 //            (.vscode/settings.json and AGENTS.md are merged instead; see merge.js)
 //   user     the user's code (src, test, dev, specs): never touched
-//   seed     the team's scripts.d: added if missing, then never touched
+//   seed     scripts.d and agentcache: added if missing, then never touched
 
 const fs = require('fs');
 const path = require('path');
@@ -39,7 +39,7 @@ function kindOf(rel) {
   if (USER_PREFIXES.some((p) => rel.startsWith(p))) {
     return 'user';
   }
-  if (rel.startsWith('scripts.d/')) {
+  if (rel.startsWith('scripts.d/') || rel.startsWith('agentcache/')) {
     return 'seed';
   }
   return 'config';

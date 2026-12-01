@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.18
+
+- `agentcache/` file names follow `<type>-<topic>-<yyyy-mm-dd>.md`, with type `kb`, `note`, `issue`, `pattern`, `rule` or `other` (anything that fits none of the others), and the creation date; `agentcache/README.md` explains each type in a table. Agents ignore every other file there (apart from README.md and INDEX.md), so drafts can sit in the folder safely. `rule-` files stay people-only. Existing projects: the AGENTS.md section updates itself; `agentcache/README.md` is yours once created, so copy the new one from a fresh project or delete yours and run `be-update` to get it.
+
+## 0.7.17
+
+- `agentcache/`: the project's shared knowledge folder, extending AGENTS.md without editing it. Agents read `agentcache/INDEX.md` at the start of every task (Claude Code also loads it automatically through CLAUDE.md) and open the files that apply. Files are `type: note` (knowledge: problems and fixes, quirks, decisions; agents write and update these on their own) or `type: rule` (binding like AGENTS.md; only people create or change them, so an agent cannot give itself instructions). Never secrets or personal data; committed and shared. `be-update` adds the README and an empty INDEX.md if missing and never changes the folder otherwise.
+
 ## 0.7.16
 
 - `post-create.sh` installs the Claude Code CLI with Anthropic's native installer (one download into `~/.local/bin`; Claude Code updates itself from there) instead of `npm install -g`, which could stall for many minutes without output on a slow connection to the npm registry. npm remains the fallback if the native installer fails, and a failed install no longer stops the rest of the setup.

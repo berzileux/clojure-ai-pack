@@ -119,6 +119,10 @@ Initialize sets up the project root. A project in a sub-folder, for example one 
 
 clojure-mcp gives agents the root project's REPL, and can fail to connect. `be-eval '(code)'` evaluates in the REPL of the project in the current folder (the one `be-debug` started) and exits 1 if the code throws, so agents keep checking code in the REPL in sub-projects and when clojure-mcp is unavailable.
 
+## Shared knowledge: agentcache/
+
+`agentcache/` holds Markdown files that extend AGENTS.md without editing it, written by people or agents. Agents read `agentcache/INDEX.md` at the start of every task and open what applies (Claude Code loads the index automatically). File names are `<type>-<topic>-<yyyy-mm-dd>.md` with type `kb`, `note`, `issue`, `pattern`, `rule` or `other`; agents ignore anything else there, so drafts are safe. `kb`, `note`, `issue`, `pattern` and `other` files are knowledge that agents add and update themselves; `rule` files bind agents like AGENTS.md, and only people create or change them. Commit the folder so the team and every agent share it. `agentcache/README.md` has the details.
+
 ## Team commands: scripts.d
 
 `scripts.d/` at the project root holds the team's own commands. Each executable file there is a command in every dev container terminal, from any folder, and `be-help` lists it with the description on its second line. To share a command, commit the file, or send it to a teammate to drop into their `scripts.d/`. No `bb.edn` edits, and `be-update` never changes the folder's contents. Agents are told (in AGENTS.md) to add commands here rather than to `bb.edn`. See `scripts.d/README.md` for the three rules a script follows.
