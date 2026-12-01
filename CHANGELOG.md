@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.20
+
+- Initialize with no folder open no longer stops at "open a folder first": it offers **Select an empty folder…**, the dialog can create one (New Folder), the window opens there and the project is set up straight away, with no second click. A chosen folder that is not empty, a home folder or a drive root is explained and another one asked for. The not-empty warning uses the same wording and button. The extension now also activates after startup (`onStartupFinished`) so the setup can continue in the reopened window.
+
 ## 0.7.19
 
 - Safety: Initialize Agent-Ready Project only sets up an empty folder. A folder with other content (it lists what is there), a home folder, a folder above it or a drive root is refused, with a button to open an empty folder instead; a fresh clone holding only README, LICENSE, .gitignore, .git or .vscode still counts as empty. An existing Clojure AI project points to Update project files. Existing Clojure code goes in a sub-folder of a Clojure AI project, set up with `be-init`.

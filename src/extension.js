@@ -109,31 +109,86 @@ async function initTargetAllowed(root) {
       ? `${root} is a home folder or a drive root.`
       : `${root} is not empty: ${check.entries.slice(0, 5).join(', ')}${check.entries.length > 5 ? `, and ${check.entries.length - 5} more` : ''}.`;
   const choice = await vscode.window.showWarningMessage(
-    `Clojure AI: Initialize only sets up an empty folder, so it never mixes the pack's files into existing work. ${why}`,
+    `Clojure AI: a new project needs an empty folder. ${why}`,
     {
       modal: true,
       detail:
-        'Create a new empty folder (a fresh clone with only README, LICENSE or .gitignore is fine) and open it. ' +
+        'Initialize never mixes the pack\'s files into existing work. Select an empty folder instead (a fresh clone with only README, LICENSE or .gitignore is fine); you can create one in the dialog with New Folder. ' +
         'To bring an existing Clojure project in, put it in a sub-folder of a Clojure AI project and run be-init there.',
     },
-    'Open an empty folder…'
+    'Select an empty folder…'
   );
   if (choice) {
-    const picked = await vscode.window.showOpenDialog({
-      canSelectFolders: true,
-      canSelectFiles: false,
-      canSelectMany: false,
-      openLabel: 'Open this folder',
-      title: 'Choose or create an empty folder for the new project',
-    });
-    if (picked && picked[0]) {
-      await vscode.commands.executeCommand('vscode.openFolder', picked[0]);
-    }
+    await pickEmptyFolderAndInit();
   }
   return false;
 }
 
+// Lets the user pick (or create) an empty folder, opens it, and initializes it
+// as soon as the window has reopened there. Opening a folder restarts the
+// extension, so the request is kept in globalState for a few minutes.
+const PENDING_INIT = 'clojureAiPack.pendingInit';
+
+async function pickEmptyFolderAndInit() {
+  for (;;) {
+    const picked = await vscode.window.showOpenDialog({
+      canSelectFolders: true,
+      canSelectFiles: false,
+      canSelectMany: false,
+      openLabel: 'Use this empty folder',
+      title: 'Select or create (New Folder) an empty folder for the new Clojure AI project',
+    });
+    if (!picked || !picked[0]) {
+      return;
+    }
+    const folder = picked[0].fsPath;
+    const check = checkInitTarget(folder);
+    if (check.ok) {
+      await extContext.globalState.update(PENDING_INIT, { path: folder, at: Date.now() });
+      await vscode.commands.executeCommand('vscode.openFolder', picked[0]);
+      return;
+    }
+    const why =
+      check.reason === 'initialized'
+        ? 'is already a Clojure AI project'
+        : check.reason === 'protected'
+          ? 'is a home folder or a drive root'
+          : `is not empty (${check.entries.slice(0, 3).join(', ')}${check.entries.length > 3 ? ', …' : ''})`;
+    const again = await vscode.window.showWarningMessage(
+      `Clojure AI: ${path.basename(folder) || folder} ${why}. Select an empty folder.`,
+      'Select another folder…'
+    );
+    if (!again) {
+      return;
+    }
+  }
+}
+
+// After pickEmptyFolderAndInit reopened the window in the chosen folder.
+async function runPendingInit() {
+  const pending = extContext.globalState.get(PENDING_INIT);
+  if (!pending) {
+    return;
+  }
+  await extContext.globalState.update(PENDING_INIT, undefined);
+  const folders = vscode.workspace.workspaceFolders || [];
+  const here = folders.length === 1 ? folders[0].uri.fsPath : null;
+  if (here && path.resolve(here) === path.resolve(pending.path) && Date.now() - pending.at < 5 * 60 * 1000) {
+    await initProject();
+  }
+}
+
 async function initProject() {
+  if (!vscode.workspace.workspaceFolders || vscode.workspace.workspaceFolders.length === 0) {
+    const choice = await vscode.window.showInformationMessage(
+      'Clojure AI: choose an empty folder for the new project. It opens in VS Code and is set up straight away.',
+      'Select an empty folder…'
+    );
+    if (choice) {
+      await pickEmptyFolderAndInit();
+    }
+    return;
+  }
   const root = await workspaceRoot();
   if (!root) {
     return;
@@ -902,6 +957,7 @@ function activate(context) {
     context.subscriptions.push(vscode.commands.registerCommand(id, fn));
   }
   watchDebugRepls(context);
+  runPendingInit();
 
   // Checked shortly after start so it never delays activation.
   setTimeout(() => {
