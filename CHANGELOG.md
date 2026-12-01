@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.22
+
+- **Check prerequisites** (sidebar button and command): checks what the dev container needs on this computer, Docker installed with its engine running and VS Code's Dev Containers extension, and offers the fix for what is missing: Install Dev Containers, Get Docker Desktop, or start Docker and Check again. Outside the container the sidebar shows both as status rows, and the button leads (ahead of Initialize project or Reopen in container) while either is missing.
+- Outside the container, the Clojure CLI and Babashka rows appear only if they are installed locally, instead of showing as missing: they live in the container.
+
+## 0.7.21
+
+- Sidebar: before a project is initialized, Initialize project is the only action; Check toolchain appears once the project is set up.
+- Fix: Check toolchain on Windows outside the dev container ran `bash` on a Windows path, which failed ("No such file or directory"). It now explains that the toolchain lives in the dev container.
+
 ## 0.7.20
 
 - Initialize with no folder open no longer stops at "open a folder first": it offers **Select an empty folder…**, the dialog can create one (New Folder), the window opens there and the project is set up straight away, with no second click. A chosen folder that is not empty, a home folder or a drive root is explained and another one asked for. The not-empty warning uses the same wording and button. The extension now also activates after startup (`onStartupFinished`) so the setup can continue in the reopened window.

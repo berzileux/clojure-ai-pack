@@ -52,15 +52,19 @@ function render(status, cspSource) {
     .join('');
 
   // The buttons follow the project's state, and the next step leads:
-  //   not initialized       -> Initialize project (other project actions hidden)
+  //   not initialized       -> Initialize project only
   //   initialized, local    -> Reopen in container
   //   inside the container  -> Open agent, with Rebuild container last
   // Initialize stays in the Command Palette, where it can restore deleted files.
   let actions;
   let primary;
   if (!status.initialized) {
-    actions = [['initProject', 'Initialize project'], ['doctor', 'Check toolchain']];
-    primary = 'initProject';
+    // Prerequisites first when something is missing; the toolchain itself is
+    // checked inside the container.
+    actions = status.prereqsOk === false
+      ? [['checkPrerequisites', 'Check prerequisites'], ['initProject', 'Initialize project']]
+      : [['initProject', 'Initialize project'], ['checkPrerequisites', 'Check prerequisites']];
+    primary = actions[0][0];
   } else if (status.outdated) {
     // An older template: updating comes before anything else.
     const rest = ACTIONS.filter(([id]) => id !== 'initProject');
@@ -72,8 +76,12 @@ function render(status, cspSource) {
     actions = [...ACTIONS.filter(([id]) => id !== 'initProject'), ['rebuildContainer', 'Rebuild container']];
     primary = 'openAgent';
   } else {
-    actions = [['reopenInContainer', 'Reopen in container'], ...ACTIONS.filter(([id]) => id !== 'initProject')];
-    primary = 'reopenInContainer';
+    actions = [
+      ['reopenInContainer', 'Reopen in container'],
+      ['checkPrerequisites', 'Check prerequisites'],
+      ...ACTIONS.filter(([id]) => id !== 'initProject'),
+    ];
+    primary = status.prereqsOk === false ? 'checkPrerequisites' : 'reopenInContainer';
   }
   const buttons = actions
     .map(

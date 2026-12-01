@@ -14,6 +14,7 @@ const replTarget = require('../templates/project/_clojure-ai/repl-target');
 const { updateProject: runUpdate, recordBaseline } = require('./lib/update');
 const debugMarker = require('./lib/debug-marker');
 const { checkInitTarget } = require('./lib/init-guard');
+const prereqs = require('./lib/prereqs');
 const { makeAddMcpServer, makeRemoveMcpServer, configuredServers } = require('./mcp-commands');
 
 const TEMPLATES = path.join(__dirname, '..', 'templates');
@@ -275,7 +276,68 @@ async function verify() {
   }
 }
 
+// Check prerequisites: Docker installed and running, Dev Containers installed.
+// Offers the fix for whatever is missing.
+async function checkPrerequisites() {
+  if (inDevContainer()) {
+    vscode.window.showInformationMessage('Clojure AI: you are inside the dev container, so Docker and Dev Containers are working. Use Check toolchain for the tools in here.');
+    return;
+  }
+  const docker = await prereqs.checkDocker();
+  const devContainers = Boolean(vscode.extensions.getExtension(prereqs.DEV_CONTAINERS_ID));
+  if (panel) {
+    panel.refresh();
+  }
+  if (docker.running && devContainers) {
+    vscode.window.showInformationMessage(
+      `Clojure AI: all set. Docker ${docker.version} is running and the Dev Containers extension is installed. Next: Initialize project (or Reopen in container).`
+    );
+    return;
+  }
+  if (!devContainers) {
+    const choice = await vscode.window.showWarningMessage(
+      'Clojure AI: the Dev Containers extension is missing. It opens the project inside the dev container.',
+      'Install Dev Containers'
+    );
+    if (choice) {
+      await vscode.commands.executeCommand('workbench.extensions.installExtension', prereqs.DEV_CONTAINERS_ID);
+      if (panel) {
+        panel.refresh();
+      }
+    }
+  }
+  if (!docker.installed) {
+    const choice = await vscode.window.showWarningMessage(
+      'Clojure AI: Docker is not installed (or not on PATH). The dev container runs in Docker; install Docker Desktop, start it, then check again.',
+      'Get Docker Desktop',
+      'Check again'
+    );
+    if (choice === 'Get Docker Desktop') {
+      await vscode.env.openExternal(vscode.Uri.parse(prereqs.DOCKER_DOWNLOAD));
+    } else if (choice === 'Check again') {
+      await checkPrerequisites();
+    }
+  } else if (!docker.running) {
+    const choice = await vscode.window.showWarningMessage(
+      `Clojure AI: Docker is installed but its engine is not running (${docker.detail}). Start Docker Desktop, wait until it says it is running, then check again.`,
+      'Check again'
+    );
+    if (choice) {
+      await checkPrerequisites();
+    }
+  }
+}
+
 function doctor() {
+  // doctor.sh is a bash script for the container's Linux tools. On Windows,
+  // outside the container, there is no toolchain to check (and bash mangles
+  // Windows paths), so say where it runs instead.
+  if (!inDevContainer() && process.platform === 'win32') {
+    vscode.window.showInformationMessage(
+      'Clojure AI: the toolchain (Java, Clojure CLI, Babashka, clj-kondo) lives in the dev container. Initialize the project and reopen it in the container; Check toolchain works there.'
+    );
+    return;
+  }
   const script = path.join(TEMPLATES, 'project', '_devcontainer', 'doctor.sh');
   runInTerminal('Clojure AI: doctor', singleRoot(), `bash "${script}"`);
 }
@@ -849,6 +911,23 @@ async function getStatus() {
     });
   }
   const container = inDevContainer();
+  // Outside the container: what the container needs on this computer.
+  let prereqsOk = true;
+  if (!container) {
+    const docker = await prereqs.checkDocker();
+    const devContainers = Boolean(vscode.extensions.getExtension(prereqs.DEV_CONTAINERS_ID));
+    prereqsOk = docker.running && devContainers;
+    checks.push({
+      ok: docker.running,
+      label: docker.running ? `Docker ${docker.version} running` : docker.installed ? 'Docker not running' : 'Docker',
+      hint: docker.running ? '' : docker.installed ? 'Start Docker Desktop.' : 'Install Docker Desktop: Check prerequisites.',
+    });
+    checks.push({
+      ok: devContainers,
+      label: 'Dev Containers extension',
+      hint: devContainers ? '' : 'Install it: Check prerequisites.',
+    });
+  }
   checks.push({
     ok: container,
     label: 'Running in dev container',
@@ -859,8 +938,13 @@ async function getStatus() {
         : 'Initialize the project, then reopen in container.',
   });
   checks.push({ ok: Boolean(vscode.extensions.getExtension('betterthantomorrow.calva')), label: 'Calva' });
-  checks.push({ ok: hasClojure, label: 'Clojure CLI' });
-  checks.push({ ok: hasBb, label: 'Babashka (bb)' });
+  // These live in the container; outside it they are only shown if present.
+  if (container || hasClojure) {
+    checks.push({ ok: hasClojure, label: 'Clojure CLI' });
+  }
+  if (container || hasBb) {
+    checks.push({ ok: hasBb, label: 'Babashka (bb)' });
+  }
   checks.push({
     ok: exists('AGENTS.md'),
     label: 'Project initialized',
@@ -911,6 +995,7 @@ async function getStatus() {
     geminiKeySet,
     claudeInstalled,
     inContainer: container,
+    prereqsOk,
     initialized: exists('AGENTS.md'),
     outdated: exists('AGENTS.md') && !upToDate,
   };
@@ -931,6 +1016,7 @@ function activate(context) {
     'clojureAiPack.copyNamespaceContext': copyNamespaceContext,
     'clojureAiPack.installAgent': installAgent,
     'clojureAiPack.doctor': doctor,
+    'clojureAiPack.checkPrerequisites': checkPrerequisites,
     'clojureAiPack.openAgent': openAgent,
     'clojureAiPack.reopenInContainer': reopenInContainer,
     'clojureAiPack.addReplTarget': addReplTarget,

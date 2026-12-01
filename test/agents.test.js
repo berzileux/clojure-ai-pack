@@ -79,11 +79,10 @@ test('render leads with Reopen in container outside, Open agent inside', () => {
   assert.ok(!inside.includes('reopenInContainer'));
 });
 
-test('before Initialize, only Initialize and Check toolchain show, Initialize leads', () => {
+test('before Initialize, Initialize project is the only action', () => {
   const html = render({ ...baseStatus, agent: 'claude', initialized: false, inContainer: false }, 'x');
   assert.match(html, /data-cmd="initProject" class="primary">Initialize project/);
-  assert.match(html, /data-cmd="doctor"/);
-  for (const hidden of ['openAgent', 'startRepl', 'verify', 'reopenInContainer', 'addMcpServer']) {
+  for (const hidden of ['doctor', 'openAgent', 'startRepl', 'verify', 'reopenInContainer', 'addMcpServer']) {
     assert.ok(!html.includes(`data-cmd="${hidden}"`), hidden);
   }
 });
@@ -107,4 +106,14 @@ test('an outdated project leads with Update project files', () => {
   }
   const current = render({ ...baseStatus, agent: 'claude', initialized: true, outdated: false, inContainer: true }, 'x');
   assert.ok(!current.includes('updateProject'));
+});
+
+test('missing prerequisites put Check prerequisites first; otherwise Initialize leads', () => {
+  let html = render({ ...baseStatus, agent: 'claude', initialized: false, inContainer: false, prereqsOk: false }, 'x');
+  assert.match(html, /data-cmd="checkPrerequisites" class="primary">Check prerequisites/);
+  html = render({ ...baseStatus, agent: 'claude', initialized: false, inContainer: false, prereqsOk: true }, 'x');
+  assert.match(html, /data-cmd="initProject" class="primary">Initialize project/);
+  assert.match(html, /data-cmd="checkPrerequisites"/);
+  html = render({ ...baseStatus, agent: 'claude', initialized: true, inContainer: false, prereqsOk: false }, 'x');
+  assert.match(html, /data-cmd="checkPrerequisites" class="primary"/);
 });

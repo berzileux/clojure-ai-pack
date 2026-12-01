@@ -9,6 +9,7 @@ const { ACTIONS, render } = require('./lib/panel-html');
 // the command id it wants.
 
 const ALLOWED = new Set([
+  'checkPrerequisites',
   ...ACTIONS.map(([id]) => id),
   'setGeminiKey',
   'clearGeminiKey',
